@@ -192,8 +192,8 @@ export default function SuperadminPage() {
       </header>
 
       <main className="mx-auto w-full min-w-0 max-w-7xl px-3 py-6 [&>*]:min-w-0 sm:px-4">
-        <Tabs defaultValue="overview">
-          <TabsList>
+        <Tabs defaultValue="overview" className="w-full min-w-0">
+          <TabsList className="max-w-full overflow-x-auto">
             <TabsTrigger value="overview">Ringkasan</TabsTrigger>
             <TabsTrigger value="stores">Toko ({stores.length})</TabsTrigger>
             <TabsTrigger value="topups">
@@ -225,7 +225,7 @@ export default function SuperadminPage() {
               ))}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid min-w-0 gap-4 [&>*]:min-w-0 lg:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Pendapatan 6 bulan terakhir</CardTitle>
@@ -673,7 +673,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
   ];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-4 [&>*]:min-w-0 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Biaya platform & langganan</CardTitle>
