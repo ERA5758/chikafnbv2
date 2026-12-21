@@ -743,7 +743,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                 )
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button disabled={saving === 'qrisConfig' || (Boolean(qrisPayload.trim()) && !qrisInfo)}
                 onClick={() => save('qrisConfig', { payload: qrisPayload.trim(), merchantId: qrisMerchantId.trim() })}>
                 Simpan QRIS platform
@@ -761,7 +761,14 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                       const decoded = await decodeQrisImage(file);
                       if (decoded && isValidQrisPayload(decoded)) {
                         setQrisPayload(decoded);
-                        toast({ title: 'Payload QRIS terbaca', description: `Merchant: ${parseQrisInfo(decoded)?.merchantName || '-'}` });
+                        // Langsung simpan: unggahan tidak boleh hilang
+                        // hanya karena halaman di-refresh sebelum tombol
+                        // Simpan ditekan.
+                        await save('qrisConfig', {
+                          payload: decoded,
+                          merchantId: qrisMerchantId.trim(),
+                        });
+                        toast({ title: 'Payload QRIS terbaca & tersimpan', description: `Merchant: ${parseQrisInfo(decoded)?.merchantName || '-'}` });
                       } else {
                         toast({ variant: 'destructive', title: 'Tidak terbaca', description: 'Gambar tidak memuat QRIS yang valid.' });
                       }
@@ -775,6 +782,14 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
               <Input
                 value={qrisMerchantId}
                 onChange={(e) => setQrisMerchantId(e.target.value)}
+                onBlur={() => {
+                  if (qrisPayload.trim() && qrisMerchantId.trim()) {
+                    save('qrisConfig', {
+                      payload: qrisPayload.trim(),
+                      merchantId: qrisMerchantId.trim(),
+                    });
+                  }
+                }}
                 placeholder="G..."
               />
             </div>
