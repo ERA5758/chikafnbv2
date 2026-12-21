@@ -178,7 +178,7 @@ function DashboardContent() {
       <MainSidebar pradanaTokenBalance={pradanaTokenBalance} />
       <SidebarInset>
         <Header title={getTitle()} view={view} />
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <main className="flex min-w-0 flex-1 flex-col gap-4 p-3 [&>*]:min-w-0 [&>*]:max-w-full sm:p-4 lg:gap-6 lg:p-6">
           {currentUser ? renderView() : <DashboardSkeleton />}
         </main>
       </SidebarInset>

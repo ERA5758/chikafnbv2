@@ -591,7 +591,7 @@ export default function AdminOverview() {
           <CardContent>
             <ul className="space-y-2">
               {topProductsThisMonth.map(([name, quantity], index) => (
-                <li key={name} className="flex justify-between text-sm font-medium">
+                <li key={name} className="flex justify-between text-sm font-medium flex-wrap gap-2">
                   <span>{index + 1}. {name}</span>
                   <span className="font-mono">{quantity}x</span>
                 </li>
@@ -607,7 +607,7 @@ export default function AdminOverview() {
           <CardContent>
             <ul className="space-y-2">
               {worstProductsThisMonth.map(([name, quantity], index) => (
-                <li key={name} className="flex justify-between text-sm font-medium">
+                <li key={name} className="flex justify-between text-sm font-medium flex-wrap gap-2">
                   <span>{index + 1}. {name}</span>
                   <span className="font-mono">{quantity}x</span>
                 </li>
@@ -624,7 +624,7 @@ export default function AdminOverview() {
             <ul className="space-y-2">
               {unsoldProductsThisMonth.length > 0 ? (
                 unsoldProductsThisMonth.map((name, index) => (
-                  <li key={name} className="flex justify-between text-sm font-medium">
+                  <li key={name} className="flex justify-between text-sm font-medium flex-wrap gap-2">
                     <span>{index + 1}. {name}</span>
                   </li>
                 ))

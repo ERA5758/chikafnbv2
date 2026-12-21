@@ -99,7 +99,7 @@ export default function Kitchen({ onFollowUpRequest, onPrintStickerRequest, onPa
                                 </CardHeader>
                                 <CardContent className="flex-grow space-y-2">
                                     {order.items.map((item, index) => (
-                                        <div key={index} className="flex justify-between items-start">
+                                        <div key={index} className="flex justify-between items-start flex-wrap gap-2">
                                             <div className="flex-1">
                                                 <span className="font-semibold">{item.quantity}x</span> {item.productName}
                                                 {item.notes && (

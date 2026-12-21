@@ -132,7 +132,7 @@ export default function AIBusinessPlan() {
             </Alert>
             <div className="space-y-4">
               <div>
-                <div className="flex justify-between mb-1">
+                <div className="flex justify-between mb-1 flex-wrap gap-2">
                   <Label htmlFor="days-progress" className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
                     Masa Operasional
@@ -144,7 +144,7 @@ export default function AIBusinessPlan() {
                 <Progress id="days-progress" value={(daysProgress / REQUIRED_DAYS) * 100} />
               </div>
               <div>
-                <div className="flex justify-between mb-1">
+                <div className="flex justify-between mb-1 flex-wrap gap-2">
                   <Label htmlFor="tx-progress" className="flex items-center gap-2">
                     <FileText className="h-4 w-4" />
                     Jumlah Transaksi

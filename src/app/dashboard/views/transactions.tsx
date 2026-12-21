@@ -153,7 +153,7 @@ export function TransactionDetailsDialog({
                    <div className="space-y-2">
                         <p className="font-medium">Item Dibeli</p>
                         {transaction.items.map(item => (
-                            <div key={item.productId} className="flex justify-between items-start text-sm">
+                            <div key={item.productId} className="flex justify-between items-start text-sm flex-wrap gap-2">
                                 <div>
                                     <p>{item.productName}</p>
                                     <p className="text-muted-foreground">{item.quantity} x Rp {item.price.toLocaleString('id-ID')}</p>
@@ -165,46 +165,46 @@ export function TransactionDetailsDialog({
                    </div>
                    <Separator />
                    <div className="space-y-1 text-sm">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between flex-wrap gap-2">
                             <p className="text-muted-foreground">Subtotal</p>
                             <p>Rp {transaction.subtotal.toLocaleString('id-ID')}</p>
                         </div>
-                        <div className="flex justify-between text-destructive">
+                        <div className="flex justify-between text-destructive flex-wrap gap-2">
                             <p>Diskon</p>
                             <p>-Rp {transaction.discountAmount.toLocaleString('id-ID')}</p>
                         </div>
                          {transaction.taxAmount > 0 && (
-                            <div className="flex justify-between">
+                            <div className="flex justify-between flex-wrap gap-2">
                                 <p className="text-muted-foreground">Pajak</p>
                                 <p>Rp {transaction.taxAmount.toLocaleString('id-ID')}</p>
                             </div>
                         )}
                         {transaction.serviceFeeAmount > 0 && (
-                            <div className="flex justify-between">
+                            <div className="flex justify-between flex-wrap gap-2">
                                 <p className="text-muted-foreground">Biaya Layanan</p>
                                 <p>Rp {transaction.serviceFeeAmount.toLocaleString('id-ID')}</p>
                             </div>
                         )}
-                        <div className="flex justify-between font-medium">
+                        <div className="flex justify-between font-medium flex-wrap gap-2">
                             <p>Total</p>
                             <p>Rp {transaction.totalAmount.toLocaleString('id-ID')}</p>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between flex-wrap gap-2">
                             <p className="text-muted-foreground">Metode Pembayaran</p>
                             <p>{transaction.paymentMethod}</p>
                         </div>
-                         <div className="flex justify-between">
+                         <div className="flex justify-between flex-wrap gap-2">
                             <p className="text-muted-foreground">Poin Didapat</p>
                             <p className="text-primary">+{transaction.pointsEarned} pts</p>
                         </div>
-                         <div className="flex justify-between text-destructive">
+                         <div className="flex justify-between text-destructive flex-wrap gap-2">
                             <p>Poin Ditukar</p>
                             <p>-{transaction.pointsRedeemed} pts</p>
                         </div>
                    </div>
                 </div>
                  <DialogFooter className="pt-4 border-t">
-                    <div className="flex w-full items-center justify-between gap-1">
+                    <div className="flex w-full items-center justify-between gap-1 flex-wrap gap-2">
                         <Button variant="outline" size="sm" className="gap-2" onClick={() => onOpenChange(false)}>
                             Tutup
                         </Button>
@@ -386,7 +386,7 @@ export default function Transactions({ onDetailRequest, onPrintRequest, onPaymen
               </TableBody>
             </Table>
             </TooltipProvider>
-             <div className="flex items-center justify-between mt-4">
+             <div className="flex items-center justify-between mt-4 flex-wrap gap-2">
                 <span className="text-sm text-muted-foreground">Halaman {currentPage} dari {totalPages}</span>
                 <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1}>Sebelumnya</Button>

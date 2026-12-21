@@ -249,7 +249,7 @@ export default function Products() {
     <div className="grid gap-6">
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap gap-2">
             <div>
               <CardTitle className="font-headline tracking-wider">
                 Daftar Produk

@@ -280,7 +280,7 @@ export default function Overview() {
     <div className="grid gap-6">
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
             <CardTitle className="text-sm font-medium">
               Pendapatan Anda (Bulan Ini)
             </CardTitle>
@@ -296,7 +296,7 @@ export default function Overview() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
             <CardTitle className="text-sm font-medium">
                 Pendapatan Anda (Hari Ini)
             </CardTitle>
@@ -312,7 +312,7 @@ export default function Overview() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
             <CardTitle className="text-sm font-medium">Hari Teramai (Toko)</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>

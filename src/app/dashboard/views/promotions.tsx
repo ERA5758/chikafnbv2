@@ -306,7 +306,7 @@ export default function Promotions() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between flex-wrap gap-2">
               <div>
                 <CardTitle className="font-headline tracking-wider">
                   Promo Penukaran Poin
@@ -383,7 +383,7 @@ export default function Promotions() {
                       </DialogDescription>
                   </DialogHeader>
                   <div className='py-4 space-y-4'>
-                      <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="flex items-center justify-between rounded-lg border p-4 flex-wrap gap-2">
                           <span>Status</span>
                           <div className='flex items-center gap-2'>
                               <span className={cn('text-sm font-medium', selectedPromotion.isActive ? 'text-green-600' : 'text-destructive')}>
@@ -395,11 +395,11 @@ export default function Promotions() {
                               </Button>
                           </div>
                       </div>
-                       <div className="flex items-center justify-between rounded-lg border p-4">
+                       <div className="flex items-center justify-between rounded-lg border p-4 flex-wrap gap-2">
                           <span>Poin Dibutuhkan</span>
                           <span className="font-mono">{selectedPromotion.pointsRequired.toLocaleString('id-ID')}</span>
                       </div>
-                       <div className="flex items-center justify-between rounded-lg border p-4">
+                       <div className="flex items-center justify-between rounded-lg border p-4 flex-wrap gap-2">
                           <span>Nilai Promo</span>
                           <span className="font-mono">Rp {selectedPromotion.value.toLocaleString('id-ID')}</span>
                       </div>

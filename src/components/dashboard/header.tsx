@@ -17,9 +17,9 @@ export function Header({
   return (
     <header className="sticky top-0 z-10 flex h-auto flex-col gap-4 border-b bg-background px-4 pt-4 sm:px-6">
       <div className="flex h-12 items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <SidebarTrigger className="lg:hidden" />
-          <h1 data-tour="header-title" className="font-headline text-2xl tracking-wide text-foreground sm:text-3xl">
+          <h1 data-tour="header-title" className="min-w-0 truncate font-headline text-xl tracking-wide text-foreground sm:text-3xl">
             {title}
           </h1>
         </div>

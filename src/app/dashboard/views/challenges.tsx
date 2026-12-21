@@ -60,7 +60,7 @@ function ChallengePeriodCard({ period, onStatusChange, onDelete, isProcessing }:
   return (
     <Card>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="flex flex-row items-start justify-between">
+        <CardHeader className="flex flex-row items-start justify-between flex-wrap gap-2">
           <div>
             <CardTitle>{period.period}</CardTitle>
             <CardDescription>{period.challenges.length} tingkatan tantangan</CardDescription>
@@ -97,7 +97,7 @@ function ChallengePeriodCard({ period, onStatusChange, onDelete, isProcessing }:
             ))}
             </CardContent>
         </CollapsibleContent>
-        <CardFooter className="flex justify-between items-center">
+        <CardFooter className="flex justify-between items-center flex-wrap gap-2">
             <div className="flex items-center space-x-2">
                 <Switch
                     id={`active-switch-${period.id}`}

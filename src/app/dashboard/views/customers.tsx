@@ -99,7 +99,7 @@ export default function Customers() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between flex-wrap gap-2">
             <div>
               <CardTitle className="font-headline tracking-wider">
                 Pelanggan

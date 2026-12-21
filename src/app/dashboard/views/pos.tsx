@@ -623,7 +623,7 @@ export default function POS({ onPrintRequest }: POSProps) {
               </div>
 
               {selectedCustomer && (
-                <div className="flex items-center justify-between rounded-lg border bg-card p-3">
+                <div className="flex items-center justify-between rounded-lg border bg-card p-3 flex-wrap gap-2">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
                       <AvatarImage src={selectedCustomer.avatarUrl} />
@@ -717,14 +717,14 @@ export default function POS({ onPrintRequest }: POSProps) {
               </ScrollArea>
               <Separator />
               <div className="space-y-2">
-                <div className="flex justify-between text-sm text-muted-foreground">
+                <div className="flex justify-between text-sm text-muted-foreground flex-wrap gap-2">
                   <span className="flex items-center gap-1">
                     <Coins className="h-4 w-4" /> Saldo Token Toko
                   </span>
                   <span>{pradanaTokenBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <Separator className="my-1" />
-                <div className="flex justify-between">
+                <div className="flex justify-between flex-wrap gap-2">
                   <span>Subtotal</span>
                   <span>Rp {subtotal.toLocaleString('id-ID')}</span>
                 </div>
@@ -768,38 +768,38 @@ export default function POS({ onPrintRequest }: POSProps) {
                     disabled={!selectedCustomer || selectedCustomer.loyaltyPoints === 0}
                   />
                 </div>
-                <div className="flex justify-between text-destructive">
+                <div className="flex justify-between text-destructive flex-wrap gap-2">
                   <span>Diskon</span>
                   <span>- Rp {discountAmount.toLocaleString('id-ID')}</span>
                 </div>
                 {taxAmount > 0 && (
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="flex justify-between text-muted-foreground flex-wrap gap-2">
                     <span>Pajak ({activeStore?.financialSettings?.taxPercentage}%)</span>
                     <span>+ Rp {taxAmount.toLocaleString('id-ID')}</span>
                   </div>
                 )}
                 {serviceFeeAmount > 0 && (
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="flex justify-between text-muted-foreground flex-wrap gap-2">
                     <span>Biaya Layanan ({activeStore?.financialSettings?.serviceFeePercentage}%)</span>
                     <span>+ Rp {serviceFeeAmount.toLocaleString('id-ID')}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex justify-between text-muted-foreground flex-wrap gap-2">
                   <span className="flex items-center gap-1"><Sparkles className="h-3 w-3" /> Poin Didapat</span>
                   <span>+ {pointsEarned.toLocaleString('id-ID')} pts</span>
                 </div>
-                <div className="flex justify-between text-destructive">
+                <div className="flex justify-between text-destructive flex-wrap gap-2">
                   <span className="flex items-center gap-1"><Gift className="h-3 w-3" /> Poin Ditukar</span>
                   <span>- {pointsToRedeem.toLocaleString('id-ID')} pts</span>
                 </div>
                 {transactionFee > 0 && (
-                  <div className="flex justify-between text-destructive">
+                  <div className="flex justify-between text-destructive flex-wrap gap-2">
                     <span className="flex items-center gap-1"><Coins className="h-3 w-3" /> Biaya Transaksi</span>
                     <span>- {transactionFee.toFixed(2)} Token</span>
                   </div>
                 )}
                 <Separator />
-                <div className="flex justify-between text-lg font-bold">
+                <div className="flex justify-between text-lg font-bold flex-wrap gap-2">
                   <span>Total</span>
                   <span>Rp {totalAmount.toLocaleString('id-ID')}</span>
                 </div>

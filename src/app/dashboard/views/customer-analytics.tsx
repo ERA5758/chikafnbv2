@@ -82,7 +82,7 @@ export default function CustomerAnalytics() {
     <div className="grid gap-6">
          <div className="grid gap-6 md:grid-cols-3">
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                     <CardTitle className="text-sm font-medium">Total Pelanggan</CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
@@ -94,7 +94,7 @@ export default function CustomerAnalytics() {
                 </CardContent>
             </Card>
              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                     <CardTitle className="text-sm font-medium">Rata-rata Pembelian</CardTitle>
                     <ShoppingBag className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
@@ -104,7 +104,7 @@ export default function CustomerAnalytics() {
                 </CardContent>
             </Card>
              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                     <CardTitle className="text-sm font-medium">Pelanggan Paling Loyal</CardTitle>
                     <Crown className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
@@ -207,7 +207,7 @@ function CustomerAnalyticsSkeleton() {
         <div className="grid gap-6">
             <div className="grid gap-6 md:grid-cols-3">
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                         <Skeleton className="h-4 w-2/3" />
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -217,7 +217,7 @@ function CustomerAnalyticsSkeleton() {
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                         <Skeleton className="h-4 w-2/3" />
                         <ShoppingBag className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -227,7 +227,7 @@ function CustomerAnalyticsSkeleton() {
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 flex-wrap gap-2">
                         <Skeleton className="h-4 w-2/3" />
                         <Crown className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -245,7 +245,7 @@ function CustomerAnalyticsSkeleton() {
                     </CardHeader>
                     <CardContent>
                          {Array.from({ length: 5 }).map((_, i) => (
-                             <div key={i} className="flex items-center justify-between py-2">
+                             <div key={i} className="flex items-center justify-between py-2 flex-wrap gap-2">
                                 <div className="flex items-center gap-3">
                                     <Skeleton className="h-9 w-9 rounded-full" />
                                     <Skeleton className="h-5 w-32" />
@@ -262,7 +262,7 @@ function CustomerAnalyticsSkeleton() {
                     </CardHeader>
                     <CardContent>
                         {Array.from({ length: 5 }).map((_, i) => (
-                             <div key={i} className="flex items-center justify-between py-2">
+                             <div key={i} className="flex items-center justify-between py-2 flex-wrap gap-2">
                                 <div className="flex items-center gap-3">
                                     <Skeleton className="h-9 w-9 rounded-full" />
                                     <Skeleton className="h-5 w-32" />
