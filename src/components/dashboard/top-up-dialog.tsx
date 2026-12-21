@@ -13,13 +13,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader, Banknote, History, Send, Copy, Coins } from 'lucide-react';
+import { Loader, Banknote, History, Send, Copy, Coins, QrCode as QrCodeIcon, Landmark } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import type { TopUpRequest } from '@/lib/types';
 import { getBankAccountSettings, type BankAccountSettings } from '@/lib/bank-account-settings';
+import { getPlatformQrisSettings, type PlatformQrisSettings } from '@/lib/qris-settings';
+import { QrisPaymentCode } from '@/components/qris-payment-code';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
 import { format } from 'date-fns';
@@ -42,10 +44,17 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [history, setHistory] = React.useState<TopUpRequest[]>([]);
   const [bankSettings, setBankSettings] = React.useState<BankAccountSettings | null>(null);
+  const [qrisSettings, setQrisSettings] = React.useState<PlatformQrisSettings | null>(null);
+  const [paymentMethod, setPaymentMethod] = React.useState<'bank-transfer' | 'qris'>('bank-transfer');
 
   React.useEffect(() => {
     setUniqueCode(Math.floor(Math.random() * 900) + 100);
     getBankAccountSettings().then(setBankSettings);
+    getPlatformQrisSettings().then((settings) => {
+      setQrisSettings(settings);
+      // QRIS dinamis jadi pilihan utama bila platform sudah mengaturnya.
+      if (settings?.payload) setPaymentMethod('qris');
+    });
   }, []);
 
   React.useEffect(() => {
@@ -112,6 +121,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
             uniqueCode: uniqueCode,
             totalAmount: totalAmount,
             proofUrl: proofUrl,
+            paymentMethod: paymentMethod,
         }),
       });
 
@@ -178,6 +188,33 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
+               {qrisSettings?.payload && (
+                 <div className="grid grid-cols-2 gap-2">
+                   <Button type="button" variant={paymentMethod === 'qris' ? 'default' : 'outline'}
+                     onClick={() => setPaymentMethod('qris')}>
+                     <QrCodeIcon className="mr-2 h-4 w-4" /> QRIS
+                   </Button>
+                   <Button type="button" variant={paymentMethod === 'bank-transfer' ? 'default' : 'outline'}
+                     onClick={() => setPaymentMethod('bank-transfer')}>
+                     <Landmark className="mr-2 h-4 w-4" /> Transfer Bank
+                   </Button>
+                 </div>
+               )}
+               {paymentMethod === 'qris' && qrisSettings?.payload ? (
+                 <div className="rounded-lg border p-4">
+                   <QrisPaymentCode
+                     qrisPayload={qrisSettings.payload}
+                     amount={amount + uniqueCode}
+                     storeName={qrisSettings.merchantName || 'Chika POS'}
+                     reference={`TOPUP-${uniqueCode}`}
+                     size={220}
+                   />
+                   <p className="mt-2 text-center text-xs text-muted-foreground">
+                     Nominal sudah termasuk kode unik {uniqueCode} untuk mempercepat verifikasi.
+                     Setelah membayar, unggah tangkapan layar buktinya di bawah.
+                   </p>
+                 </div>
+               ) : (
                <div>
                   <p className="text-sm text-muted-foreground mb-2">Silakan transfer ke rekening berikut:</p>
                   {bankSettings ? (
@@ -199,6 +236,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                     </div>
                   )}
                </div>
+               )}
               <div className="space-y-2">
                 <Label htmlFor="amount">Jumlah Top Up (Rp)</Label>
                 <Input
@@ -234,7 +272,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                         </div>
                     </div>
                     <div className="flex justify-between items-center">
-                        <CardDescription>Total Transfer (termasuk kode unik)</CardDescription>
+                        <CardDescription>Total {paymentMethod === 'qris' ? 'Bayar' : 'Transfer'} (termasuk kode unik)</CardDescription>
                          <CardTitle className="text-2xl font-mono text-primary">
                             Rp {(amount + uniqueCode).toLocaleString('id-ID')}
                         </CardTitle>
@@ -242,7 +280,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                 </CardContent>
               </Card>
               <div className="space-y-2">
-                <Label htmlFor="proof">Unggah Bukti Transfer</Label>
+                <Label htmlFor="proof">Unggah Bukti {paymentMethod === 'qris' ? 'Pembayaran QRIS' : 'Transfer'}</Label>
                 <Input
                   id="proof"
                   type="file"

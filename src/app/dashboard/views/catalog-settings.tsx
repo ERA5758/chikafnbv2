@@ -20,37 +20,10 @@ import { QrCodeDialog } from '@/components/dashboard/QrCodeDialog';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import jsQR from 'jsqr';
+import { decodeQrisImage } from '@/lib/qris-image';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
-
-// Membaca payload teks dari gambar QRIS memakai jsQR.
-async function decodeQrisImage(source: File | string): Promise<string | null> {
-  const url = typeof source === 'string' ? source : URL.createObjectURL(source);
-  try {
-    const img = new window.Image();
-    img.crossOrigin = 'anonymous';
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error('Gambar tidak bisa dimuat'));
-      img.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.drawImage(img, 0, 0);
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const code = jsQR(imageData.data, imageData.width, imageData.height);
-    return code?.data?.trim() || null;
-  } catch {
-    return null;
-  } finally {
-    if (typeof source !== 'string') URL.revokeObjectURL(url);
-  }
-}
 
 const features = [
   "Tampilan menu modern & profesional yang bisa diakses dari mana saja.",

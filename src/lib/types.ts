@@ -220,6 +220,7 @@ export type TopUpRequest = {
   uniqueCode: number;
   totalAmount: number;
   proofUrl: string;
+  paymentMethod?: 'bank-transfer' | 'qris';
   status: 'pending' | 'completed' | 'rejected';
   requestedAt: string; // ISO 8601 string
   processedAt?: string; // ISO 8601 string

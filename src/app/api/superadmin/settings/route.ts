@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSuperAdmin, writeAuditLog } from '@/lib/server/superadmin';
 import { getTransactionFeeSettings } from '@/lib/server/app-settings';
 import { defaultBankAccountSettings } from '@/lib/bank-account-shared';
+import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
 
 // Pengaturan global platform di koleksi appSettings:
 //   transactionFees  biaya platform & langganan katalog
 //   bankAccount      rekening tujuan transfer top-up
 //   whatsappConfig   device & grup admin notifikasi WhatsApp
 //   loginPromo       teks promo di halaman login
-const SETTING_DOCS = ['transactionFees', 'bankAccount', 'whatsappConfig', 'loginPromo'] as const;
+//   qrisConfig       payload QRIS statis platform untuk top-up token
+const SETTING_DOCS = ['transactionFees', 'bankAccount', 'whatsappConfig', 'loginPromo', 'qrisConfig'] as const;
 
 export async function GET(req: NextRequest) {
   const gate = await requireSuperAdmin(req);
@@ -16,11 +18,12 @@ export async function GET(req: NextRequest) {
   const { db } = gate;
 
   try {
-    const [fees, bankDoc, whatsappDoc, promoDoc] = await Promise.all([
+    const [fees, bankDoc, whatsappDoc, promoDoc, qrisDoc] = await Promise.all([
       getTransactionFeeSettings(),
       db.collection('appSettings').doc('bankAccount').get(),
       db.collection('appSettings').doc('whatsappConfig').get(),
       db.collection('appSettings').doc('loginPromo').get(),
+      db.collection('appSettings').doc('qrisConfig').get(),
     ]);
 
     return NextResponse.json({
@@ -36,6 +39,10 @@ export async function GET(req: NextRequest) {
       loginPromo: {
         title: promoDoc.data()?.title || '',
         text: promoDoc.data()?.text || '',
+      },
+      qrisConfig: {
+        payload: qrisDoc.data()?.payload || '',
+        merchantName: qrisDoc.data()?.merchantName || '',
       },
     });
   } catch (error) {
@@ -83,6 +90,13 @@ export async function PUT(req: NextRequest) {
     for (const field of ['deviceId', 'adminGroup']) {
       if (values[field] !== undefined) sanitized[field] = String(values[field]).trim();
     }
+  } else if (docId === 'qrisConfig') {
+    const payload = String(values.payload || '').trim();
+    if (payload && !isValidQrisPayload(payload)) {
+      return NextResponse.json({ error: 'Payload QRIS tidak valid' }, { status: 400 });
+    }
+    sanitized.payload = payload;
+    sanitized.merchantName = payload ? parseQrisInfo(payload)?.merchantName || '' : '';
   } else if (docId === 'loginPromo') {
     for (const field of ['title', 'text']) {
       if (values[field] !== undefined) sanitized[field] = String(values[field]).trim();

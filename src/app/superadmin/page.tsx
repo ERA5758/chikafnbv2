@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
+import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
+import { decodeQrisImage } from '@/lib/qris-image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -314,7 +316,9 @@ export default function SuperadminPage() {
                       <TableRow key={t.id}>
                         <TableCell>
                           <p className="font-medium">{t.storeName}</p>
-                          <p className="text-xs text-muted-foreground">{t.userName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t.userName} · {t.paymentMethod === 'qris' ? 'QRIS' : 'Transfer bank'}
+                          </p>
                         </TableCell>
                         <TableCell>{tanggal(t.requestedAt)}</TableCell>
                         <TableCell>{rupiah(t.totalAmount)}</TableCell>
@@ -586,6 +590,8 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
     adminGroup: settings.whatsappConfig.adminGroup,
   });
   const [promo, setPromo] = React.useState(settings.loginPromo);
+  const [qrisPayload, setQrisPayload] = React.useState(settings.qrisConfig?.payload || '');
+  const qrisInfo = qrisPayload.trim() ? parseQrisInfo(qrisPayload.trim()) : null;
   const [saving, setSaving] = React.useState('');
 
   const save = async (docId: string, values: any) => {
@@ -660,6 +666,68 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
               </div>
             ))}
             <Button disabled={saving === 'bankAccount'} onClick={() => save('bankAccount', bank)}>Simpan rekening</Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>QRIS platform untuk top-up token</CardTitle>
+            <CardDescription>
+              Dokumen appSettings/qrisConfig. Toko membayar top-up lewat QR dinamis
+              nominal unik dari payload QRIS statis platform ini.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <Label>Payload QRIS statis platform</Label>
+              <Textarea
+                value={qrisPayload}
+                onChange={(e) => setQrisPayload(e.target.value)}
+                placeholder="00020101021126..."
+                rows={3}
+                className="font-mono text-xs"
+              />
+              {qrisPayload.trim() && (
+                qrisInfo ? (
+                  <p className="mt-1 text-sm text-green-600">
+                    Payload valid · Merchant: {qrisInfo.merchantName || '-'}
+                    {qrisInfo.merchantCity ? ` (${qrisInfo.merchantCity})` : ''}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm text-destructive">Payload tidak valid.</p>
+                )
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button disabled={saving === 'qrisConfig' || (Boolean(qrisPayload.trim()) && !qrisInfo)}
+                onClick={() => save('qrisConfig', { payload: qrisPayload.trim() })}>
+                Simpan QRIS platform
+              </Button>
+              <Button variant="outline" asChild>
+                <label className="cursor-pointer">
+                  Baca dari gambar QRIS
+                  <input
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const decoded = await decodeQrisImage(file);
+                      if (decoded && isValidQrisPayload(decoded)) {
+                        setQrisPayload(decoded);
+                        toast({ title: 'Payload QRIS terbaca', description: `Merchant: ${parseQrisInfo(decoded)?.merchantName || '-'}` });
+                      } else {
+                        toast({ variant: 'destructive', title: 'Tidak terbaca', description: 'Gambar tidak memuat QRIS yang valid.' });
+                      }
+                    }}
+                  />
+                </label>
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Kosongkan payload lalu simpan untuk mematikan opsi QRIS di dialog top-up.
+            </p>
           </CardContent>
         </Card>
 

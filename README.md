@@ -72,6 +72,12 @@ pembayaran diterima — ini bukan payment gateway dan tidak ada
 deteksi mutasi otomatis. Tanpa payload, pembayaran jatuh kembali ke
 gambar QRIS statis dengan nominal manual.
 
+Top-up Pradana Token juga bisa dibayar QRIS dinamis: superadmin
+menyimpan payload QRIS platform di panel Pengaturan
+(`appSettings/qrisConfig`), lalu dialog top-up menampilkan QR dengan
+nominal unik yang sudah terisi. Bukti pembayaran tetap diunggah dan
+diverifikasi superadmin seperti transfer bank.
+
 ## Panel superadmin
 
 Pemilik platform mengelola seluruh tenant di `/superadmin`: ringkasan
