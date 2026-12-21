@@ -15,26 +15,10 @@ import {
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/dashboard/logo';
 import {
-  LayoutGrid,
-  BookOpenCheck,
-  Contact2,
   LogOut,
   Settings,
-  History,
-  Users,
-  Trophy,
-  Gift,
   CircleDollarSign,
-  Receipt,
   UserCircle,
-  BarChart4,
-  Armchair,
-  Store,
-  Wallet,
-  TrendingUp,
-  Map,
-  Newspaper,
-  ChefHat,
 } from 'lucide-react';
 import * as React from 'react';
 import { Separator } from '@/components/ui/separator';
@@ -42,6 +26,7 @@ import { TopUpDialog } from '@/components/dashboard/top-up-dialog';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
 import { ThemeSwitcher } from '@/components/dashboard/theme-switcher';
+import { MENU_GROUPS } from '@/components/dashboard/menu-groups';
 
 type MainSidebarProps = {
   pradanaTokenBalance: number;
@@ -72,49 +57,7 @@ export function MainSidebar({ pradanaTokenBalance }: MainSidebarProps) {
     router.push('/login');
   };
 
-  const menuGroups = [
-    {
-        group: 'Operasional',
-        icon: <Store />,
-        roles: ['admin', 'cashier', 'kitchen'],
-        items: [
-            { view: 'overview', label: 'Overview', icon: <LayoutGrid />, roles: ['admin', 'cashier'], tourId: 'sidebar-overview' },
-            { view: 'pos', label: 'Kasir POS', icon: <Armchair />, roles: ['admin', 'cashier'], tourId: 'sidebar-pos' },
-            { view: 'kitchen', label: 'Dapur', icon: <ChefHat />, roles: ['admin', 'kitchen'], tourId: 'sidebar-kitchen' },
-            { view: 'transactions', label: 'Transaksi', icon: <History />, roles: ['admin', 'cashier'], tourId: 'sidebar-transactions' },
-        ]
-    },
-    {
-        group: 'Manajemen',
-        icon: <Wallet />,
-        roles: ['admin', 'cashier'],
-        items: [
-            { view: 'products', label: 'Produk (Menu)', icon: <BookOpenCheck />, roles: ['admin', 'cashier'], tourId: 'sidebar-products' },
-            { view: 'customers', label: 'Pelanggan', icon: <Contact2 />, roles: ['admin', 'cashier'], tourId: 'sidebar-customers' },
-            { view: 'employees', label: 'Karyawan', icon: <Users />, roles: ['admin'], tourId: 'sidebar-employees' },
-        ]
-    },
-    {
-        group: 'Analisis & Pertumbuhan',
-        icon: <TrendingUp />,
-        roles: ['admin'],
-        items: [
-            { view: 'customer-analytics', label: 'Analisis Pelanggan', icon: <BarChart4 />, roles: ['admin'], tourId: 'sidebar-customer-analytics' },
-            { view: 'promotions', label: 'Promosi', icon: <Gift />, roles: ['admin'], tourId: 'sidebar-promotions' },
-            { view: 'challenges', label: 'Tantangan', icon: <Trophy />, roles: ['admin'], tourId: 'sidebar-challenges' },
-            { view: 'ai-business-plan', label: 'AI Business Plan', icon: <Map />, roles: ['admin'], tourId: 'sidebar-ai-business-plan' },
-        ]
-    },
-     {
-        group: 'Pengaturan Toko',
-        icon: <Settings />,
-        roles: ['admin'],
-        items: [
-            { view: 'receipt-settings', label: 'Pengaturan Struk', icon: <Receipt />, roles: ['admin'], tourId: 'sidebar-receipt-settings' },
-            { view: 'catalog', label: 'Katalog Publik', icon: <Newspaper />, roles: ['admin'], tourId: 'sidebar-catalog' },
-        ]
-    },
-  ];
+  const menuGroups = MENU_GROUPS;
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -160,7 +103,7 @@ export function MainSidebar({ pradanaTokenBalance }: MainSidebarProps) {
             return (
               <SidebarGroup key={group.group}>
                 <SidebarGroupLabel className="group-data-[collapsible=icon]:justify-center">
-                  {group.icon}
+                  <group.icon />
                   <span>{group.group}</span>
                 </SidebarGroupLabel>
                 {visibleItems.map((item) => (
@@ -170,7 +113,7 @@ export function MainSidebar({ pradanaTokenBalance }: MainSidebarProps) {
                       isActive={currentView === item.view}
                       tooltip={item.label}
                     >
-                      {item.icon}
+                      <item.icon />
                       <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
