@@ -20,6 +20,37 @@ import { QrCodeDialog } from '@/components/dashboard/QrCodeDialog';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import jsQR from 'jsqr';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
+
+// Membaca payload teks dari gambar QRIS memakai jsQR.
+async function decodeQrisImage(source: File | string): Promise<string | null> {
+  const url = typeof source === 'string' ? source : URL.createObjectURL(source);
+  try {
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Gambar tidak bisa dimuat'));
+      img.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height);
+    return code?.data?.trim() || null;
+  } catch {
+    return null;
+  } finally {
+    if (typeof source !== 'string') URL.revokeObjectURL(url);
+  }
+}
 
 const features = [
   "Tampilan menu modern & profesional yang bisa diakses dari mana saja.",
@@ -38,6 +69,9 @@ export default function CatalogSettings() {
   const [qrisImageFile, setQrisImageFile] = React.useState<File | null>(null);
   const [qrisImagePreview, setQrisImagePreview] = React.useState<string | null>(activeStore?.qrisImageUrl || null);
   const [isSavingQris, setIsSavingQris] = React.useState(false);
+  const [qrisPayloadInput, setQrisPayloadInput] = React.useState(activeStore?.qrisPayload || '');
+  const [isSavingPayload, setIsSavingPayload] = React.useState(false);
+  const payloadInfo = qrisPayloadInput.trim() ? parseQrisInfo(qrisPayloadInput.trim()) : null;
   const qrisFileInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -91,11 +125,55 @@ export default function CatalogSettings() {
     }
   };
   
-  const handleQrisFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleQrisFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setQrisImageFile(file);
       setQrisImagePreview(URL.createObjectURL(file));
+      const decoded = await decodeQrisImage(file);
+      if (decoded && isValidQrisPayload(decoded)) {
+        setQrisPayloadInput(decoded);
+        toast({ title: 'Payload QRIS terbaca', description: `Merchant: ${parseQrisInfo(decoded)?.merchantName || '-'} . Klik Simpan QRIS Dinamis untuk mengaktifkan nominal otomatis.` });
+      }
+    }
+  };
+
+  const handleSaveQrisPayload = async () => {
+    if (!activeStore) return;
+    const payload = qrisPayloadInput.trim();
+    if (payload && !isValidQrisPayload(payload)) {
+      toast({ variant: 'destructive', title: 'Payload QRIS tidak valid', description: 'Periksa lagi teks payload-nya, atau unggah gambar QRIS agar dibaca otomatis.' });
+      return;
+    }
+    setIsSavingPayload(true);
+    try {
+      const merchantName = payload ? parseQrisInfo(payload)?.merchantName || null : null;
+      await updateDoc(doc(db, 'stores', activeStore.id), {
+        qrisPayload: payload || null,
+        qrisMerchantName: merchantName,
+      });
+      updateActiveStore({ qrisPayload: payload || undefined, qrisMerchantName: merchantName || undefined });
+      toast({
+        title: payload ? 'QRIS Dinamis Aktif!' : 'QRIS Dinamis Dimatikan',
+        description: payload
+          ? `Nominal transaksi akan terisi otomatis untuk merchant ${merchantName || 'toko Anda'} di kasir dan katalog.`
+          : 'Pembayaran kembali memakai gambar QRIS statis.',
+      });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: (error as Error).message });
+    } finally {
+      setIsSavingPayload(false);
+    }
+  };
+
+  const handleDecodeExistingQris = async () => {
+    if (!activeStore?.qrisImageUrl) return;
+    const decoded = await decodeQrisImage(activeStore.qrisImageUrl);
+    if (decoded && isValidQrisPayload(decoded)) {
+      setQrisPayloadInput(decoded);
+      toast({ title: 'Payload QRIS terbaca', description: `Merchant: ${parseQrisInfo(decoded)?.merchantName || '-'}. Klik Simpan QRIS Dinamis untuk mengaktifkan.` });
+    } else {
+      toast({ variant: 'destructive', title: 'Tidak terbaca', description: 'Gambar QRIS yang tersimpan tidak bisa dibaca otomatis. Unggah ulang gambarnya atau tempel payload teksnya.' });
     }
   };
 
@@ -302,6 +380,54 @@ export default function CatalogSettings() {
                     {isSavingQris ? <Loader className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
                     Simpan Gambar QRIS
                 </Button>
+
+                <div className="space-y-3 border-t pt-4">
+                    <div>
+                        <h3 className="font-semibold">QRIS Dinamis (Nominal Otomatis)</h3>
+                        <p className="text-sm text-muted-foreground">
+                            Dengan payload QRIS statis toko, kasir dan katalog menampilkan QR dengan nominal
+                            transaksi yang sudah terisi. Pelanggan tinggal scan dan bayar, tanpa mengetik nominal.
+                            Unggah gambar QRIS di atas untuk membacanya otomatis, atau tempel payload teksnya di sini.
+                        </p>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="qris-payload">Payload QRIS statis</Label>
+                        <Textarea
+                            id="qris-payload"
+                            value={qrisPayloadInput}
+                            onChange={(e) => setQrisPayloadInput(e.target.value)}
+                            placeholder="00020101021126..."
+                            rows={3}
+                            className="font-mono text-xs"
+                        />
+                        {qrisPayloadInput.trim() && (
+                            payloadInfo ? (
+                                <p className="text-sm text-green-600">
+                                    Payload valid · Merchant: {payloadInfo.merchantName || '-'}
+                                    {payloadInfo.merchantCity ? ` (${payloadInfo.merchantCity})` : ''}
+                                </p>
+                            ) : (
+                                <p className="text-sm text-destructive">Payload tidak valid. Periksa lagi teksnya.</p>
+                            )
+                        )}
+                        {activeStore?.qrisPayload && (
+                            <p className="text-sm text-muted-foreground">
+                                Status: QRIS dinamis aktif untuk {activeStore.qrisMerchantName || 'toko ini'}.
+                            </p>
+                        )}
+                    </div>
+                    <div className="flex gap-2">
+                        <Button onClick={handleSaveQrisPayload} disabled={isSavingPayload} className="flex-1">
+                            {isSavingPayload ? <Loader className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
+                            Simpan QRIS Dinamis
+                        </Button>
+                        {activeStore?.qrisImageUrl && !qrisPayloadInput.trim() && (
+                            <Button variant="outline" onClick={handleDecodeExistingQris}>
+                                Baca dari Gambar Tersimpan
+                            </Button>
+                        )}
+                    </div>
+                </div>
             </CardContent>
         </Card>
 

@@ -72,6 +72,7 @@ import { Switch } from '@/components/ui/switch';
 import type { PointEarningSettings } from '@/lib/types';
 import { getPointEarningSettings } from '@/lib/point-earning-settings';
 import { Textarea } from '@/components/ui/textarea';
+import { QrisPaymentCode } from '@/components/qris-payment-code';
 
 
 type POSProps = {
@@ -824,6 +825,20 @@ export default function POS({ onPrintRequest }: POSProps) {
                     <Button variant={paymentMethod === 'Card' ? 'default' : 'secondary'} onClick={() => setPaymentMethod('Card')}>Kartu</Button>
                     <Button variant={paymentMethod === 'QRIS' ? 'default' : 'secondary'} onClick={() => setPaymentMethod('QRIS')}>QRIS</Button>
                 </div>
+                {paymentMethod === 'QRIS' && cart.length > 0 && activeStore && (
+                    <div className="rounded-lg border p-4">
+                        <QrisPaymentCode
+                            qrisPayload={activeStore.qrisPayload}
+                            qrisImageUrl={activeStore.qrisImageUrl}
+                            amount={totalAmount}
+                            storeName={activeStore.name}
+                            size={220}
+                        />
+                        <p className="mt-2 text-center text-xs text-muted-foreground">
+                            Minta pelanggan scan dan bayar, lalu tekan Proses Pembayaran setelah dana masuk.
+                        </p>
+                    </div>
+                )}
                 <Button 
                     size="lg" 
                     className="w-full font-headline text-lg tracking-wider" 

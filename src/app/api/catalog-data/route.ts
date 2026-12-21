@@ -62,6 +62,10 @@ export async function GET(req: NextRequest) {
         location: storeData?.location,
         financialSettings: storeData?.financialSettings,
         qrisImageUrl: storeData?.qrisImageUrl,
+        // Payload QRIS statis memang tercetak publik di QR toko;
+        // dipakai katalog untuk membuat QR dinamis nominal pas.
+        qrisPayload: storeData?.qrisPayload,
+        qrisMerchantName: storeData?.qrisMerchantName,
       },
       products,
       promotions,

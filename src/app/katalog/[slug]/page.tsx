@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { QrisPaymentCode } from '@/components/qris-payment-code';
 
 function groupProducts(products: Product[]): Record<string, Product[]> {
     return products.reduce((acc, product) => {
@@ -322,16 +323,21 @@ function ProductDetailDialog({ product, open, onOpenChange, onAddToCart }: { pro
     )
 }
 
-function QrisDialog({ open, onOpenChange, qrisImageUrl, storeName }: { open: boolean, onOpenChange: (open: boolean) => void, qrisImageUrl: string, storeName: string }) {
+function QrisDialog({ open, onOpenChange, qrisPayload, qrisImageUrl, storeName, amount }: { open: boolean, onOpenChange: (open: boolean) => void, qrisPayload?: string | null, qrisImageUrl?: string | null, storeName: string, amount: number }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-xs">
                 <DialogHeader>
                     <DialogTitle className="text-center font-headline tracking-wider">Bayar dengan QRIS</DialogTitle>
-                    <DialogDescription className="text-center">Scan QR Code di bawah ini untuk membayar pesanan Anda di {storeName}.</DialogDescription>
+                    <DialogDescription className="text-center">Scan QR Code di bawah ini untuk membayar pesanan Anda di {storeName}, lalu konfirmasi pesanan ke kasir.</DialogDescription>
                 </DialogHeader>
                 <div className="flex justify-center p-4">
-                    <Image src={qrisImageUrl} alt={`QRIS untuk ${storeName}`} width={256} height={256} className="rounded-lg" />
+                    <QrisPaymentCode
+                        qrisPayload={qrisPayload}
+                        qrisImageUrl={qrisImageUrl}
+                        amount={amount}
+                        storeName={storeName}
+                    />
                 </div>
             </DialogContent>
         </Dialog>
@@ -811,7 +817,7 @@ export default function CatalogPage() {
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-2">
                              <Button variant={paymentMethod === 'CASHIER' ? 'default' : 'outline'} className="w-full" onClick={() => setPaymentMethod('CASHIER')}>Bayar di Kasir</Button>
-                             <Button variant={paymentMethod === 'QRIS' ? 'default' : 'outline'} disabled={!store.qrisImageUrl} onClick={() => { setIsQrisDialogOpen(true); setPaymentMethod('QRIS'); }}>
+                             <Button variant={paymentMethod === 'QRIS' ? 'default' : 'outline'} disabled={!store.qrisImageUrl && !store.qrisPayload} onClick={() => { setIsQrisDialogOpen(true); setPaymentMethod('QRIS'); }}>
                                 <QrCodeIcon className="mr-2 h-4 w-4"/> Bayar QRIS
                             </Button>
                         </CardContent>
@@ -879,12 +885,14 @@ export default function CatalogPage() {
             onOpenChange={() => setSelectedProductForDetail(null)}
             onAddToCart={addToCart}
         />
-        {store.qrisImageUrl && (
+        {(store.qrisImageUrl || store.qrisPayload) && (
             <QrisDialog
                 open={isQrisDialogOpen}
                 onOpenChange={setIsQrisDialogOpen}
+                qrisPayload={store.qrisPayload}
                 qrisImageUrl={store.qrisImageUrl}
                 storeName={store.name}
+                amount={totalAmount}
             />
         )}
         </>

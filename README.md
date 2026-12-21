@@ -10,7 +10,7 @@ Brief panel superadmin platform: [SUPERADMIN_APP_BRIEF.md](SUPERADMIN_APP_BRIEF.
 ## Fitur utama
 
 - **Kasir & manajemen meja** — status meja real-time, pencarian produk,
-  barcode, pembayaran tunai/kartu/QRIS, pesanan dapur.
+  barcode, pembayaran tunai/kartu/QRIS dinamis nominal pas, pesanan dapur.
 - **Katalog digital publik** — menu online per toko di `/katalog/{slug}`,
   akses via QR code di meja, asisten menu AI, pemesanan dari katalog.
 - **Loyalitas pelanggan** — poin otomatis per transaksi dan rekomendasi
@@ -59,6 +59,18 @@ functions/        Firebase Cloud Functions
 firestore.rules   aturan keamanan Firestore (isolasi antar-toko)
 storage.rules     aturan keamanan Firebase Storage
 ```
+
+## QRIS dinamis
+
+Toko menyimpan payload QRIS statisnya sekali di Pengaturan Katalog
+(diunggah sebagai gambar lalu dibaca otomatis, atau ditempel sebagai
+teks). Setelah itu kasir dan katalog publik menampilkan QR dinamis
+dengan nominal transaksi yang sudah terisi, dibuat dari payload statis
+sesuai standar EMVCo (`src/lib/qris.ts`, diuji `npm run test:qris`).
+Dana tetap masuk langsung ke merchant toko dan kasir mengonfirmasi
+pembayaran diterima — ini bukan payment gateway dan tidak ada
+deteksi mutasi otomatis. Tanpa payload, pembayaran jatuh kembali ke
+gambar QRIS statis dengan nominal manual.
 
 ## Panel superadmin
 

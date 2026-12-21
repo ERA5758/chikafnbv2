@@ -61,6 +61,8 @@ export type Store = {
   logoUrl?: string;
   description?: string;
   qrisImageUrl?: string;
+  qrisPayload?: string; // payload QRIS statis untuk membuat QR dinamis nominal pas
+  qrisMerchantName?: string;
 };
 
 export type UserRole = 'admin' | 'cashier' | 'superadmin' | 'kitchen';
