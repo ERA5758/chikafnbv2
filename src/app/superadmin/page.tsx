@@ -816,13 +816,13 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                   placeholder="Nomor HP GoPay Merchant"
                   className="flex-1"
                 />
-                <Button variant="outline" disabled={gopayBusy || !gopayPhone}
-                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'whatsapp' })}>
-                  OTP WhatsApp
+                <Button disabled={gopayBusy || !gopayPhone}
+                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'sms' })}>
+                  Kirim OTP SMS
                 </Button>
                 <Button variant="outline" disabled={gopayBusy || !gopayPhone}
-                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'sms' })}>
-                  OTP SMS
+                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'whatsapp' })}>
+                  Coba OTP WhatsApp
                 </Button>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">

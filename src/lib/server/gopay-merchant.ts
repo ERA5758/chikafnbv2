@@ -142,14 +142,27 @@ class GopayClient {
     } catch { /* fallback tetap dipakai */ }
   }
 
-  private otpError(status: number, action: string, channel: 'whatsapp' | 'sms'): string {
-    if (status === 404) return `Endpoint login GoPay Merchant berubah (HTTP 404) saat ${action}.`;
+  private otpError(
+    status: number,
+    action: string,
+    channel: 'whatsapp' | 'sms',
+    data?: Record<string, unknown> | null,
+  ): string {
+    const upstream = String(
+      (data as any)?.error_code || (data as any)?.code || (data as any)?.error || '',
+    ).slice(0, 60);
+    const suffix = upstream ? ` Kode hulu: ${upstream}.` : '';
+    const raw = JSON.stringify(data || {}).toLowerCase();
+    if (/not (found|registered)|tidak terdaftar|unregistered|no account|user_not_found/.test(raw)) {
+      return 'Nomor HP ini tidak terdaftar sebagai GoPay Merchant. Pakai nomor yang terdaftar di aplikasi GoPay Merchant.';
+    }
+    if (status === 404) return `Endpoint login GoPay Merchant berubah (HTTP 404) saat ${action}.${suffix}`;
     if (status === 429) return 'Terlalu banyak permintaan OTP (HTTP 429). Tunggu beberapa menit.';
     if (channel === 'whatsapp' && (status === 400 || status === 401 || status === 403)) {
-      return `GoPay Merchant menolak OTP via WhatsApp (HTTP ${status}). Portal resminya memakai OTP SMS; pakai tombol SMS bila setuju.`;
+      return `GoPay Merchant menolak OTP via WhatsApp (HTTP ${status}). Portal resminya memakai OTP SMS; pakai tombol OTP SMS.${suffix}`;
     }
     if (status === 0) return 'Server tidak bisa menghubungi GoPay Merchant.';
-    return `GoPay Merchant menolak ${action} (HTTP ${status}).`;
+    return `GoPay Merchant menolak ${action} (HTTP ${status}).${suffix}`;
   }
 
   async requestOtp(phoneNumber: string, channel: 'whatsapp' | 'sms') {
@@ -175,7 +188,7 @@ class GopayClient {
     const data = (res.data?.data || {}) as Record<string, unknown>;
     const otpToken = String(data.otp_token || '');
     if (!res.ok || !otpToken) {
-      return { ok: false, message: this.otpError(res.status, `permintaan OTP via ${channel}`, channel) };
+      return { ok: false, message: this.otpError(res.status, `permintaan OTP via ${channel}`, channel, res.data) };
     }
     await this.db.collection('platformSecrets').doc(OTP_DOC).set({
       otpToken,
@@ -212,7 +225,7 @@ class GopayClient {
     const tokenData = (res.data?.data || res.data || {}) as Record<string, unknown>;
     const accessToken = String(tokenData.access_token || '');
     if (!res.ok || !accessToken) {
-      return { ok: false, message: this.otpError(res.status, 'verifikasi OTP', 'sms') };
+      return { ok: false, message: this.otpError(res.status, 'verifikasi OTP', 'sms', res.data) };
     }
     this.session = {
       accessToken,
