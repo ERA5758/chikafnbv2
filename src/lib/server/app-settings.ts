@@ -1,7 +1,6 @@
 import { getFirebaseAdmin } from './firebase-admin'; // Use server-side db
 import type { TransactionFeeSettings } from '../types';
-import { doc, runTransaction, increment } from 'firebase/firestore';
-import type { useToast } from '@/hooks/use-toast';
+import { FieldValue } from 'firebase-admin/firestore';
 
 // Default settings in case the document doesn't exist in Firestore
 export const defaultFeeSettings: TransactionFeeSettings = {
@@ -19,6 +18,8 @@ export const defaultFeeSettings: TransactionFeeSettings = {
   catalogMonthlyFee: 250,
   catalogSixMonthFee: 1400,
   catalogYearlyFee: 2500,
+  taxPercentage: 0,
+  serviceFeePercentage: 0,
 };
 
 export async function getTransactionFeeSettings(): Promise<TransactionFeeSettings> {
@@ -54,19 +55,19 @@ export async function deductAiUsageFee(
   storeId: string,
 ) {
   const { db } = getFirebaseAdmin();
-  const storeRef = doc(db, 'stores', storeId);
+  const storeRef = db.collection('stores').doc(storeId);
 
   try {
-    await runTransaction(db, async (transaction) => {
+    await db.runTransaction(async (transaction) => {
       const storeDoc = await transaction.get(storeRef);
-      if (!storeDoc.exists()) {
+      if (!storeDoc.exists) {
         throw new Error("Toko tidak ditemukan.");
       }
       const serverBalance = storeDoc.data()?.pradanaTokenBalance || 0;
       if (serverBalance < feeToDeduct) {
         throw new Error(`Saldo token di server tidak cukup. Saldo saat ini: ${serverBalance.toFixed(2)}.`);
       }
-      transaction.update(storeRef, { pradanaTokenBalance: increment(-feeToDeduct) });
+      transaction.update(storeRef, { pradanaTokenBalance: FieldValue.increment(-feeToDeduct) });
     });
   } catch (error) {
     console.error("Error deducting AI usage fee:", error);

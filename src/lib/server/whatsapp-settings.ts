@@ -8,7 +8,7 @@ export type WhatsappSettings = {
 
 // Default settings if the document doesn't exist in Firestore.
 export const defaultWhatsappSettings: WhatsappSettings = {
-    deviceId: process.env.WHATSAPP_DEVICE_ID || 'fa254b2588ad7626d647da23be4d6a08',
+    deviceId: process.env.WHATSAPP_DEVICE_ID || '',
     adminGroup: process.env.WHATSAPP_ADMIN_GROUP || 'SPV ERA MMBP',
 };
 
@@ -24,7 +24,7 @@ export async function getWhatsappSettings(storeId: string): Promise<WhatsappSett
     try {
         const docSnap = await settingsDocRef.get();
 
-        if (docSnap.exists()) {
+        if (docSnap.exists) {
             // Merge with defaults to ensure all properties are present
             const firestoreSettings = docSnap.data() as Partial<WhatsappSettings>;
             // Environment variables take precedence over Firestore, which takes precedence over hardcoded defaults

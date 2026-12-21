@@ -1,7 +1,6 @@
 
 
 'use client';
-import type { PointEarningSettings } from './point-earning-settings';
 
 // Untuk menambah kategori produk baru, tambahkan nama kategori di dalam daftar di bawah ini.
 // Pastikan untuk mengapitnya dengan tanda kutip tunggal (') dan menambahkan koma di akhir.
@@ -16,7 +15,9 @@ export const productCategories = [
 
 export type ProductCategory = (typeof productCategories)[number];
 
-export type { PointEarningSettings };
+export type PointEarningSettings = {
+  rpPerPoint: number;
+};
 
 export type ReceiptSettings = {
     headerText: string;
@@ -86,8 +87,8 @@ export type Product = {
   imageHint: string;
   attributes: {
     brand: string;
-    barcode?: string;
-    [key: string]: string | number | boolean | null;
+    barcode?: string | null;
+    [key: string]: string | number | boolean | null | undefined;
   };
 };
 
@@ -236,6 +237,8 @@ export type TransactionFeeSettings = {
   catalogMonthlyFee: number;
   catalogSixMonthFee: number;
   catalogYearlyFee: number;
+  taxPercentage: number;
+  serviceFeePercentage: number;
 };
 
 export type AppliedStrategy = {

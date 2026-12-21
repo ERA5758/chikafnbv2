@@ -9,10 +9,17 @@ import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 const URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://chika-pos.vercel.app';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const { db } = getFirebaseAdmin();
-    
-    // 1. Fetch all stores from Firestore
-    const storesSnapshot = await db.collection('stores').get();
+    // Sitemap tidak boleh membuat build/deploy gagal ketika Firebase
+    // Admin belum terkonfigurasi; dalam keadaan itu hanya halaman
+    // statis yang dicantumkan.
+    let storesSnapshot;
+    try {
+        const { db } = getFirebaseAdmin();
+        storesSnapshot = await db.collection('stores').get();
+    } catch (error) {
+        console.warn('Sitemap: Firebase Admin tidak tersedia, hanya halaman statis.', error);
+        storesSnapshot = { docs: [] };
+    }
     
     const storeUrls = storesSnapshot.docs
         .map(doc => {

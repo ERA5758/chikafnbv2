@@ -1,5 +1,5 @@
 
-import { adminDb } from './firebase-admin';
+import { getFirebaseAdmin } from './server/firebase-admin';
 
 export type WhatsappSettings = {
     deviceId: string;
@@ -8,7 +8,7 @@ export type WhatsappSettings = {
 
 // Default settings if the document doesn't exist in Firestore.
 export const defaultWhatsappSettings: WhatsappSettings = {
-    deviceId: 'fa254b2588ad7626d647da23be4d6a08',
+    deviceId: process.env.WHATSAPP_DEVICE_ID || '',
     adminGroup: 'SPV ERA MMBP',
 };
 
@@ -19,7 +19,8 @@ export const defaultWhatsappSettings: WhatsappSettings = {
  * @returns The WhatsApp settings, or default settings if not found.
  */
 export async function getWhatsappSettings(storeId: string): Promise<WhatsappSettings> {
-    const settingsDocRef = adminDb.collection('appSettings').doc('whatsappConfig');
+    const { db } = getFirebaseAdmin();
+    const settingsDocRef = db.collection('appSettings').doc('whatsappConfig');
     try {
         const docSnap = await settingsDocRef.get();
 

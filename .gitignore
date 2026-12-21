@@ -1,5 +1,5 @@
 # Dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.js
 
@@ -38,3 +38,6 @@ yarn-error.log*
 
 # Output files
 /dist
+
+# TypeScript incremental build info
+*.tsbuildinfo
