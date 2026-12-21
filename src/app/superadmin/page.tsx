@@ -718,8 +718,10 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
           <CardHeader>
             <CardTitle>QRIS platform untuk top-up token</CardTitle>
             <CardDescription>
-              Dokumen appSettings/qrisConfig. Toko membayar top-up lewat QR dinamis
-              nominal unik dari payload QRIS statis platform ini.
+              Gambar QRIS statis tidak disimpan; gambar hanya dibaca menjadi
+              payload teks, lalu QR dinamis nominal unik dibuat dari payload
+              itu — sama seperti QRIS toko. Payload tersimpan di
+              appSettings/qrisConfig.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -750,7 +752,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
               </Button>
               <Button variant="outline" asChild>
                 <label className="cursor-pointer">
-                  Baca dari gambar QRIS
+                  Unggah gambar QRIS statis
                   <input
                     type="file"
                     accept="image/png, image/jpeg, image/webp"
