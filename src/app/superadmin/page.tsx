@@ -48,7 +48,7 @@ async function apiFetch(path: string, init?: RequestInit) {
     },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Permintaan gagal (${res.status})`);
+  if (!res.ok) throw new Error(data.error || data.message || `Permintaan gagal (${res.status})`);
   return data;
 }
 
@@ -792,7 +792,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                   {gopayStatus?.lastPollError ? ` Cek terakhir gagal: ${gopayStatus.lastPollError}` : ''}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={gopayPhone}
                   onChange={(e) => setGopayPhone(e.target.value)}
@@ -808,7 +808,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                   OTP SMS
                 </Button>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={gopayOtp}
                   onChange={(e) => setGopayOtp(e.target.value)}
