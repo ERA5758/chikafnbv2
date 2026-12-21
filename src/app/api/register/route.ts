@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { getTransactionFeeSettings } from '@/lib/server/app-settings';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
+import type { UserRecord } from 'firebase-admin/auth';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
     const formData = new FormData();
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required registration data.' }, { status: 400 });
   }
 
-  let newUser = null;
+  let newUser: UserRecord | null = null;
 
   try {
     const feeSettings = await getTransactionFeeSettings();

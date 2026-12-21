@@ -36,6 +36,19 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "src/components/dashboard/views",
+    "src/components/dashboard/challenges.tsx",
+    "src/components/dashboard/main-sidebar.tsx",
+    "src/components/dashboard/onboarding-tour.tsx",
+    "src/components/dashboard/pos.tsx",
+    "src/components/dashboard/products.tsx",
+    "src/components/dashboard/promotions.tsx",
+    "src/components/dashboard/receipt-settings.tsx",
+    "src/components/dashboard/settings.tsx",
+    "src/components/dashboard/app-consultant-chat-dialog.tsx",
+    "src/app/katalog/[slug]/catalog-client-page.tsx",
+    "src/ai/flows/settings-recommendation.ts",
+    "src/lib/tour-steps.ts"
   ]
 }

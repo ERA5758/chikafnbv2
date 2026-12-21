@@ -63,11 +63,11 @@ export function EditProductForm({ setDialogOpen, userRole, onProductUpdated, act
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   
-  const form = useForm<FormValues>({
+  const form = useForm<z.input<typeof FormSchema>, any, FormValues>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       name: product.name,
-      barcode: product.attributes.barcode,
+      barcode: product.attributes.barcode ?? undefined,
       price: product.price,
       costPrice: product.costPrice,
       brand: product.attributes.brand,

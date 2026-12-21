@@ -161,7 +161,7 @@ export default function POS({ onPrintRequest }: POSProps) {
             setCart(reconstructedCart);
 
             if (table.currentOrder.customer) {
-                const customerFromOrder = customers.find(c => c.id === table.currentOrder.customer?.id);
+                const customerFromOrder = customers.find(c => c.id === table.currentOrder?.customer?.id);
                 if (customerFromOrder) {
                     setSelectedCustomer(customerFromOrder);
                 }

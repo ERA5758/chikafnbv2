@@ -61,11 +61,11 @@ export function EditEmployeeForm({ setDialogOpen, employee, onEmployeeUpdated }:
   const [isStatusChangeDialogOpen, setIsStatusChangeDialogOpen] = React.useState(false);
   const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = React.useState(false);
   
-  const form = useForm<z.infer<typeof FormSchema>>({
+  const form = useForm<z.input<typeof FormSchema>, any, z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       name: employee.name,
-      role: employee.role,
+      role: employee.role === 'superadmin' ? 'admin' : employee.role,
     },
   });
 

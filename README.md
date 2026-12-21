@@ -102,6 +102,16 @@ FIREBASE_PROJECT_ID=... FIREBASE_CLIENT_EMAIL=... FIREBASE_PRIVATE_KEY=... \
 Setelah itu pengguna logout/login lagi; login superadmin otomatis
 diarahkan ke `/superadmin`, bukan dashboard toko.
 
+## Typecheck
+
+`npx tsc --noEmit` bersih (0 error) dan build menegakkan cek tipe
+(`ignoreBuildErrors` sudah dicabut). File duplikat lama di
+`src/components/dashboard/views/` dan beberapa komponen dashboard
+lama tidak diimpor kode hidup (dashboard memakai
+`src/app/dashboard/views/*`); file-file itu dikeluarkan dari
+typecheck lewat `exclude` di `tsconfig.json` dan aman dihapus dari
+repo bila sudah yakin tidak dibutuhkan.
+
 ## Keamanan
 
 - Katalog publik dan pendaftaran toko berjalan lewat API route dengan

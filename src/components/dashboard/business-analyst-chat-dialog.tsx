@@ -35,7 +35,8 @@ const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padS
 // --- Main Component ---
 export function BusinessAnalystChatDialog({ open, onOpenChange }: BusinessAnalystChatDialogProps) {
     const { currentUser, activeStore } = useAuth();
-    const { feeSettings, products } = useDashboard();
+    const { dashboardData } = useDashboard();
+    const { feeSettings, products } = dashboardData;
     const { toast } = useToast();
 
     // --- Dynamic Config ---

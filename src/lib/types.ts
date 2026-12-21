@@ -194,6 +194,9 @@ export type TableOrderCustomer = Pick<Customer, 'id' | 'name' | 'phone' | 'avata
 
 export type TableOrder = {
   items: CartItem[];
+  subtotal?: number;
+  taxAmount?: number;
+  serviceFeeAmount?: number;
   totalAmount: number;
   orderTime: string; // ISO 8601
   customer?: TableOrderCustomer;

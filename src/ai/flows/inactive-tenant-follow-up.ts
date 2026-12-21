@@ -64,7 +64,7 @@ export const inactiveTenantFollowUpFlow = ai.defineFlow(
     });
 
     return {
-      whatsappMessage: llmResponse.text(),
+      whatsappMessage: llmResponse.text,
     };
   }
 );
