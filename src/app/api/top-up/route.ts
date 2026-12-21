@@ -57,8 +57,27 @@ export async function POST(req: NextRequest) {
         const { storeId, storeName, amount, tokensToAdd, uniqueCode, totalAmount, proofUrl, paymentMethod } = await req.json();
         const method = paymentMethod === 'qris' ? 'qris' : 'bank-transfer';
 
-        if (!storeId || !storeName || !amount || !tokensToAdd || !totalAmount || !proofUrl) {
+        // QRIS dibuat dulu sebelum bayar (bukti opsional, verifikasi
+        // otomatis dari mutasi GoPay); transfer bank wajib bukti.
+        if (!storeId || !storeName || !amount || !tokensToAdd || !totalAmount || (method !== 'qris' && !proofUrl)) {
             return NextResponse.json({ error: 'Missing required top-up data.' }, { status: 400 });
+        }
+
+        if (method === 'qris') {
+            // Nominal unik tidak boleh bentrok dengan pengajuan QRIS
+            // pending lain, supaya pencocokan mutasi tidak ambigu.
+            const clash = await db.collection('topUpRequests')
+                .where('status', '==', 'pending')
+                .where('paymentMethod', '==', 'qris')
+                .where('totalAmount', '==', totalAmount)
+                .limit(1)
+                .get();
+            if (!clash.empty) {
+                return NextResponse.json(
+                    { error: 'Nominal unik sedang dipakai pengajuan lain. Coba lagi untuk kode unik baru.', code: 'unique-amount-clash' },
+                    { status: 409 },
+                );
+            }
         }
 
         const newRequestData = {
@@ -70,17 +89,17 @@ export async function POST(req: NextRequest) {
             tokensToAdd,
             uniqueCode,
             totalAmount,
-            proofUrl,
+            proofUrl: proofUrl || null,
             paymentMethod: method,
             status: 'pending' as const,
             requestedAt: new Date().toISOString(),
         };
 
         // Write to the root collection 'topUpRequests'
-        await db.collection('topUpRequests').add(newRequestData);
+        const requestRef = await db.collection('topUpRequests').add(newRequestData);
         console.info(`Top-up request submitted to root collection for store ${storeId} by user ${uid}`);
 
-        const successResponse = NextResponse.json({ success: true });
+        const successResponse = NextResponse.json({ success: true, requestId: requestRef.id });
 
         // --- Handle WhatsApp notifications in the background ---
         (async () => {
@@ -93,7 +112,7 @@ export async function POST(req: NextRequest) {
                 
                 // Notify platform admin
                 if (adminGroup) {
-                    const adminMessage = `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${totalAmount.toLocaleString('id-ID')}* (+${tokensToAdd.toLocaleString('id-ID')} Token)\nMetode: *${method === 'qris' ? 'QRIS' : 'Transfer Bank'}*\nStatus: *Pending*\n\nMohon untuk segera diverifikasi melalui panel Superadmin.\nLihat bukti: ${proofUrl}`;
+                    const adminMessage = `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${totalAmount.toLocaleString('id-ID')}* (+${tokensToAdd.toLocaleString('id-ID')} Token)\nMetode: *${method === 'qris' ? 'QRIS' : 'Transfer Bank'}*\nStatus: *Pending*\n\nMohon untuk segera diverifikasi melalui panel Superadmin.\n${proofUrl ? `Lihat bukti: ${proofUrl}` : 'Verifikasi otomatis dari mutasi GoPay.'}`;
                     internalSendWhatsapp(deviceId, adminGroup, adminMessage, true);
                 }
                 

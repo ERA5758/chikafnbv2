@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader, Banknote, History, Send, Copy, Coins, QrCode as QrCodeIcon, Landmark } from 'lucide-react';
+import { Loader, Banknote, History, Send, Copy, Coins, QrCode as QrCodeIcon, Landmark, CheckCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -46,6 +46,9 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
   const [bankSettings, setBankSettings] = React.useState<BankAccountSettings | null>(null);
   const [qrisSettings, setQrisSettings] = React.useState<PlatformQrisSettings | null>(null);
   const [paymentMethod, setPaymentMethod] = React.useState<'bank-transfer' | 'qris'>('bank-transfer');
+  const [qrisRequest, setQrisRequest] = React.useState<{ id: string; totalAmount: number; uniqueCode: number } | null>(null);
+  const [qrisStatus, setQrisStatus] = React.useState<'waiting' | 'completed' | 'rejected'>('waiting');
+  const [isCreatingQris, setIsCreatingQris] = React.useState(false);
 
   React.useEffect(() => {
     setUniqueCode(Math.floor(Math.random() * 900) + 100);
@@ -149,6 +152,77 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
     }
   };
 
+  const handleCreateQris = async () => {
+    if (!activeStore || !currentUser || amount <= 0 || !feeSettings) return;
+    setIsCreatingQris(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) throw new Error('Sesi berakhir, silakan login lagi.');
+      let code = uniqueCode;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const totalAmount = amount + code;
+        const response = await fetch('/api/top-up', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({
+            storeId: activeStore.id,
+            storeName: activeStore.name,
+            amount,
+            tokensToAdd: amount / feeSettings.tokenValueRp,
+            uniqueCode: code,
+            totalAmount,
+            paymentMethod: 'qris',
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok && result.requestId) {
+          setUniqueCode(code);
+          setQrisRequest({ id: result.requestId, totalAmount, uniqueCode: code });
+          setQrisStatus('waiting');
+          return;
+        }
+        if (result.code === 'unique-amount-clash') {
+          code = Math.floor(Math.random() * 900) + 100;
+          continue;
+        }
+        throw new Error(result.error || 'Gagal membuat pengajuan QRIS.');
+      }
+      throw new Error('Nominal unik bentrok terus, coba lagi sebentar.');
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Gagal Membuat QRIS', description: (error as Error).message });
+    } finally {
+      setIsCreatingQris(false);
+    }
+  };
+
+  // Setelah QR tampil, cek mutasi GoPay berkala sampai terverifikasi.
+  React.useEffect(() => {
+    if (!qrisRequest || qrisStatus !== 'waiting' || !activeStore) return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken) return;
+        const response = await fetch('/api/top-up/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ storeId: activeStore.id, requestId: qrisRequest.id }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (result.status === 'completed') {
+          setQrisStatus('completed');
+          toast({ title: 'Pembayaran Terdeteksi!', description: 'Saldo token toko Anda sudah bertambah.' });
+        } else if (result.status === 'rejected') {
+          setQrisStatus('rejected');
+        }
+      } catch { /* cek berikutnya 10 detik lagi */ }
+    };
+    check();
+    const timer = setInterval(check, 10000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [qrisRequest, qrisStatus, activeStore, toast]);
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
         toast({ title: "Nomor Rekening Disalin!" });
@@ -201,19 +275,41 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                  </div>
                )}
                {paymentMethod === 'qris' && qrisSettings?.payload ? (
+                 qrisRequest ? (
                  <div className="rounded-lg border p-4">
-                   <QrisPaymentCode
-                     qrisPayload={qrisSettings.payload}
-                     amount={amount + uniqueCode}
-                     storeName={qrisSettings.merchantName || 'Chika POS'}
-                     reference={`TOPUP-${uniqueCode}`}
-                     size={220}
-                   />
-                   <p className="mt-2 text-center text-xs text-muted-foreground">
-                     Nominal sudah termasuk kode unik {uniqueCode} untuk mempercepat verifikasi.
-                     Setelah membayar, unggah tangkapan layar buktinya di bawah.
+                   {qrisStatus === 'completed' ? (
+                     <div className="py-8 text-center">
+                       <CheckCircle className="mx-auto mb-3 h-14 w-14 text-green-600" />
+                       <p className="text-lg font-bold">Pembayaran Terverifikasi Otomatis</p>
+                       <p className="text-sm text-muted-foreground">
+                         Saldo token bertambah {(amount / (feeSettings?.tokenValueRp || 1)).toLocaleString('id-ID')} token.
+                       </p>
+                     </div>
+                   ) : (
+                     <>
+                       <QrisPaymentCode
+                         qrisPayload={qrisSettings.payload}
+                         amount={qrisRequest.totalAmount}
+                         storeName={qrisSettings.merchantName || 'Chika POS'}
+                         reference={`TOPUP-${qrisRequest.uniqueCode}`}
+                         size={220}
+                       />
+                       <p className="mt-2 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+                         <Loader className="h-3 w-3 animate-spin" />
+                         Menunggu pembayaran... terdeteksi otomatis dari mutasi GoPay, tanpa unggah bukti.
+                       </p>
+                     </>
+                   )}
+                 </div>
+                 ) : (
+                 <div className="rounded-lg border p-4 text-center">
+                   <QrCodeIcon className="mx-auto mb-2 h-10 w-10 text-primary" />
+                   <p className="text-sm text-muted-foreground">
+                     Nominal unik dikunci dulu, lalu QR ditampilkan. Pembayaran terdeteksi
+                     otomatis dari mutasi GoPay dan saldo token langsung bertambah.
                    </p>
                  </div>
+                 )
                ) : (
                <div>
                   <p className="text-sm text-muted-foreground mb-2">Silakan transfer ke rekening berikut:</p>
@@ -246,7 +342,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                   onChange={(e) => setAmount(Number(e.target.value))}
                   min="50000"
                   step="50000"
-                  disabled={isLoading}
+                  disabled={isLoading || Boolean(qrisRequest)}
                 />
                 <div className="flex flex-wrap gap-2 pt-2">
                     {topUpOptions.map(option => (
@@ -279,20 +375,36 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                     </div>
                 </CardContent>
               </Card>
-              <div className="space-y-2">
-                <Label htmlFor="proof">Unggah Bukti {paymentMethod === 'qris' ? 'Pembayaran QRIS' : 'Transfer'}</Label>
-                <Input
-                  id="proof"
-                  type="file"
-                  onChange={handleFileChange}
-                  accept="image/png, image/jpeg, application/pdf"
-                  disabled={isLoading}
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={isLoading || !proofFile}>
-                {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4"/>}
-                Kirim Pengajuan
-              </Button>
+              {paymentMethod === 'bank-transfer' && (
+                <div className="space-y-2">
+                  <Label htmlFor="proof">Unggah Bukti Transfer</Label>
+                  <Input
+                    id="proof"
+                    type="file"
+                    onChange={handleFileChange}
+                    accept="image/png, image/jpeg, application/pdf"
+                    disabled={isLoading}
+                  />
+                </div>
+              )}
+              {paymentMethod === 'qris' ? (
+                qrisStatus === 'completed' ? (
+                  <Button type="button" className="w-full" onClick={() => setDialogOpen(false)}>
+                    Selesai
+                  </Button>
+                ) : (
+                  <Button type="button" className="w-full" disabled={isCreatingQris || Boolean(qrisRequest)}
+                    onClick={handleCreateQris}>
+                    {isCreatingQris ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <QrCodeIcon className="mr-2 h-4 w-4"/>}
+                    {qrisRequest ? 'Menunggu Pembayaran QRIS...' : 'Buat QRIS & Bayar'}
+                  </Button>
+                )
+              ) : (
+                <Button type="submit" className="w-full" disabled={isLoading || !proofFile}>
+                  {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4"/>}
+                  Kirim Pengajuan
+                </Button>
+              )}
             </form>
           </CardContent>
         </Card>

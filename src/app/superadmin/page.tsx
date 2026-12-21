@@ -591,6 +591,42 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
   });
   const [promo, setPromo] = React.useState(settings.loginPromo);
   const [qrisPayload, setQrisPayload] = React.useState(settings.qrisConfig?.payload || '');
+  const [qrisMerchantId, setQrisMerchantId] = React.useState(settings.qrisConfig?.merchantId || '');
+  const [gopayStatus, setGopayStatus] = React.useState<any>(null);
+  const [gopayPhone, setGopayPhone] = React.useState('');
+  const [gopayOtp, setGopayOtp] = React.useState('');
+  const [gopayBusy, setGopayBusy] = React.useState(false);
+
+  const loadGopayStatus = React.useCallback(async () => {
+    try { setGopayStatus(await apiFetch('/api/superadmin/gopay')); } catch { /* abaikan */ }
+  }, []);
+  React.useEffect(() => { loadGopayStatus(); }, [loadGopayStatus]);
+
+  const gopayAction = async (body: any) => {
+    setGopayBusy(true);
+    try {
+      const result = await apiFetch('/api/superadmin/gopay', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      if (body.action === 'check-now') {
+        toast({
+          title: 'Cek mutasi selesai',
+          description: result.error
+            ? result.error
+            : `${result.checked} pengajuan pending diperiksa, ${result.approved.length} terverifikasi otomatis${result.throttled ? ' (polling ditahan throttle 15 detik)' : ''}.`,
+        });
+        onSaved();
+      } else {
+        toast({ title: result.message || 'Berhasil' });
+      }
+      await loadGopayStatus();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'GoPay Merchant', description: (error as Error).message });
+    } finally {
+      setGopayBusy(false);
+    }
+  };
   const qrisInfo = qrisPayload.trim() ? parseQrisInfo(qrisPayload.trim()) : null;
   const [saving, setSaving] = React.useState('');
 
@@ -700,7 +736,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
             </div>
             <div className="flex gap-2">
               <Button disabled={saving === 'qrisConfig' || (Boolean(qrisPayload.trim()) && !qrisInfo)}
-                onClick={() => save('qrisConfig', { payload: qrisPayload.trim() })}>
+                onClick={() => save('qrisConfig', { payload: qrisPayload.trim(), merchantId: qrisMerchantId.trim() })}>
                 Simpan QRIS platform
               </Button>
               <Button variant="outline" asChild>
@@ -725,9 +761,61 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
                 </label>
               </Button>
             </div>
+            <div>
+              <Label>Merchant ID GoPay (format G..., untuk deteksi mutasi)</Label>
+              <Input
+                value={qrisMerchantId}
+                onChange={(e) => setQrisMerchantId(e.target.value)}
+                placeholder="G..."
+              />
+            </div>
             <p className="text-xs text-muted-foreground">
               Kosongkan payload lalu simpan untuk mematikan opsi QRIS di dialog top-up.
             </p>
+
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <h3 className="font-semibold">Deteksi Mutasi GoPay Merchant</h3>
+                <p className="text-sm text-muted-foreground">
+                  {gopayStatus?.hasSession
+                    ? `Sesi aktif${gopayStatus.sessionUpdatedAt ? ` sejak ${tanggal(gopayStatus.sessionUpdatedAt)}` : ''}. Top-up QRIS terverifikasi otomatis dari mutasi.`
+                    : 'Belum login. Login OTP dengan nomor GoPay Merchant agar top-up QRIS terverifikasi otomatis.'}
+                  {gopayStatus?.lastPollError ? ` Cek terakhir gagal: ${gopayStatus.lastPollError}` : ''}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  value={gopayPhone}
+                  onChange={(e) => setGopayPhone(e.target.value)}
+                  placeholder="Nomor HP GoPay Merchant"
+                  className="flex-1"
+                />
+                <Button variant="outline" disabled={gopayBusy || !gopayPhone}
+                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'whatsapp' })}>
+                  OTP WhatsApp
+                </Button>
+                <Button variant="outline" disabled={gopayBusy || !gopayPhone}
+                  onClick={() => gopayAction({ action: 'request-otp', phone: gopayPhone, channel: 'sms' })}>
+                  OTP SMS
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  value={gopayOtp}
+                  onChange={(e) => setGopayOtp(e.target.value)}
+                  placeholder="Kode OTP"
+                  className="flex-1"
+                />
+                <Button disabled={gopayBusy || !gopayOtp}
+                  onClick={() => gopayAction({ action: 'verify-otp', code: gopayOtp })}>
+                  Verifikasi OTP
+                </Button>
+                <Button variant="secondary" disabled={gopayBusy}
+                  onClick={() => gopayAction({ action: 'check-now' })}>
+                  Cek Mutasi Sekarang
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
 

@@ -75,8 +75,35 @@ gambar QRIS statis dengan nominal manual.
 Top-up Pradana Token juga bisa dibayar QRIS dinamis: superadmin
 menyimpan payload QRIS platform di panel Pengaturan
 (`appSettings/qrisConfig`), lalu dialog top-up menampilkan QR dengan
-nominal unik yang sudah terisi. Bukti pembayaran tetap diunggah dan
-diverifikasi superadmin seperti transfer bank.
+nominal unik yang sudah terisi.
+
+### Verifikasi otomatis dari mutasi GoPay Merchant
+
+Top-up QRIS terverifikasi otomatis tanpa unggah bukti, memakai sesi
+GoPay Merchant yang sama dengan MiraTrade (jalur tidak resmi; GoPay
+Merchant tidak menyediakan API publik, polling dibuat sopan maks
+1x/15 detik):
+
+1. Di panel superadmin → Pengaturan → QRIS platform, isi payload QRIS
+   dan Merchant ID GoPay (format `G...`), simpan.
+2. Login OTP GoPay Merchant dari kartu yang sama (WhatsApp/SMS).
+   Sesi tersimpan di koleksi `platformSecrets` yang ditolak rules
+   klien; alternatifnya env `GOPAY_ACCESS_TOKEN`/`GOPAY_REFRESH_TOKEN`.
+3. Toko memilih QRIS di dialog top-up: pengajuan dibuat dulu dengan
+   nominal unik yang dikunci (tidak bentrok pengajuan pending lain),
+   QR ditampilkan, pembayaran dicocokkan dari mutasi
+   merchant-analytics, saldo token bertambah tepat satu kali dan
+   satu mutasi hanya melunaskan satu top-up.
+4. Pemicu cek: dialog toko (polling 10 detik), tombol "Cek Mutasi
+   Sekarang" superadmin, atau cron `GET /api/cron/verify-topups`
+   dengan `Authorization: Bearer $CRON_SECRET` (mis. tiap 5 menit).
+5. Transfer bank tetap manual dengan bukti seperti sebelumnya, dan
+   top-up QRIS yang tidak terdeteksi tetap bisa di-approve manual.
+
+Catatan risiko: merchant yang sama dipakai MiraTrade, jadi nominal
+top-up yang persis sama dengan invoice MiraTrade pada jendela waktu
+yang sama bisa salah cocok; nominal top-up kelipatan Rp50.000 +
+kode unik 100–999 membuat peluangnya kecil.
 
 ## Panel superadmin
 

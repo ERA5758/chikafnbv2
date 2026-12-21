@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
       qrisConfig: {
         payload: qrisDoc.data()?.payload || '',
         merchantName: qrisDoc.data()?.merchantName || '',
+        merchantId: qrisDoc.data()?.merchantId || '',
       },
     });
   } catch (error) {
@@ -97,6 +98,9 @@ export async function PUT(req: NextRequest) {
     }
     sanitized.payload = payload;
     sanitized.merchantName = payload ? parseQrisInfo(payload)?.merchantName || '' : '';
+    if (values.merchantId !== undefined) {
+      sanitized.merchantId = String(values.merchantId).trim();
+    }
   } else if (docId === 'loginPromo') {
     for (const field of ['title', 'text']) {
       if (values[field] !== undefined) sanitized[field] = String(values[field]).trim();
