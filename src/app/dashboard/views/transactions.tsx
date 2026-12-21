@@ -304,7 +304,7 @@ export default function Transactions({ onDetailRequest, onPrintRequest, onPaymen
                     <CardTitle className="font-headline tracking-wider">Riwayat Transaksi</CardTitle>
                     <CardDescription>Lihat semua penjualan yang lalu, status pesanan, dan detailnya.</CardDescription>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center [&>*]:w-full sm:[&>*]:w-auto">
                     <Select value={statusFilter} onValueChange={(value: StatusFilter) => setStatusFilter(value)}>
                         <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Filter status..." /></SelectTrigger>
                         <SelectContent>
@@ -335,6 +335,52 @@ export default function Transactions({ onDetailRequest, onPrintRequest, onPaymen
           </CardHeader>
           <CardContent>
             <TooltipProvider>
+            {/* Daftar kartu khusus HP: tabel lebar tidak muat di layar kecil */}
+            <div className="space-y-2 sm:hidden">
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)
+              ) : paginatedTransactions.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">Tidak ada transaksi pada filter ini.</p>
+              ) : (
+                paginatedTransactions.map((transaction) => (
+                  <button
+                    key={transaction.id}
+                    type="button"
+                    onClick={() => onDetailRequest(transaction)}
+                    className="w-full rounded-xl border p-3 text-left"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{transaction.customerName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Nota {String(transaction.receiptNumber).padStart(6, '0')} ·{' '}
+                          {new Date(transaction.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={transaction.status === 'Selesai' ? 'secondary' : 'default'}
+                        className={cn(
+                          'shrink-0',
+                          transaction.status === 'Diproses' && 'bg-amber-500/20 text-amber-800 border-amber-500/50',
+                          transaction.status === 'Selesai' && 'bg-green-500/20 text-green-800 border-green-500/50',
+                          transaction.paymentMethod === 'Belum Dibayar' && transaction.status !== 'Dibatalkan' && 'bg-orange-500/20 text-orange-800 border-orange-500/50',
+                          transaction.status === 'Dibatalkan' && 'bg-red-500/20 text-red-800 border-red-500/50',
+                        )}
+                      >
+                        {transaction.paymentMethod === 'Belum Dibayar' && transaction.status !== 'Dibatalkan' ? 'Belum Dibayar' : transaction.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="truncate text-xs text-muted-foreground">{transaction.paymentMethod}</span>
+                      <span className="shrink-0 font-mono font-semibold">
+                        Rp {transaction.totalAmount.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="hidden sm:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -385,6 +431,7 @@ export default function Transactions({ onDetailRequest, onPrintRequest, onPaymen
                 )}
               </TableBody>
             </Table>
+            </div>
             </TooltipProvider>
              <div className="flex items-center justify-between mt-4 flex-wrap gap-2">
                 <span className="text-sm text-muted-foreground">Halaman {currentPage} dari {totalPages}</span>

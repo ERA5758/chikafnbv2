@@ -262,6 +262,20 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
+               {!qrisSettings?.payload && (
+                 <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+                   <p className="font-semibold">QRIS dinamis belum aktif</p>
+                   <p className="text-muted-foreground">
+                     Payload QRIS MiraTrade belum disimpan. Buka{' '}
+                     <a href="/superadmin" className="font-medium text-primary underline">
+                       panel superadmin → Pengaturan → QRIS platform
+                     </a>
+                     , unggah gambar QRIS MiraTrade, isi Merchant ID GoPay, simpan,
+                     lalu login OTP GoPay Merchant. Setelah itu top-up otomatis
+                     memakai QRIS dan terverifikasi dari mutasi.
+                   </p>
+                 </div>
+               )}
                {qrisSettings?.payload && (
                  <div className="grid grid-cols-2 gap-2">
                    <Button type="button" variant={paymentMethod === 'qris' ? 'default' : 'outline'}
