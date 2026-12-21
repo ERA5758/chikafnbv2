@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AggregateField } from 'firebase-admin/firestore';
 import { requireSuperAdmin } from '@/lib/server/superadmin';
 
 export async function GET(req: NextRequest) {
@@ -8,25 +7,11 @@ export async function GET(req: NextRequest) {
   const { db } = gate;
 
   try {
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
-    sixMonthsAgo.setDate(1);
-    const sinceIso = sixMonthsAgo.toISOString();
-
-    const [storesSnap, usersCount, txAggregate, recentTxSnap, pendingTopUpsSnap] =
-      await Promise.all([
-        db.collection('stores').get(),
-        db.collection('users').count().get(),
-        db.collectionGroup('transactions')
-          .aggregate({ count: AggregateField.count(), revenue: AggregateField.sum('totalAmount') })
-          .get(),
-        db.collectionGroup('transactions')
-          .where('createdAt', '>=', sinceIso)
-          .select('totalAmount', 'createdAt')
-          .limit(10000)
-          .get(),
-        db.collection('topUpRequests').where('status', '==', 'pending').get(),
-      ]);
+    const [storesSnap, usersCount, pendingTopUpsSnap] = await Promise.all([
+      db.collection('stores').get(),
+      db.collection('users').count().get(),
+      db.collection('topUpRequests').where('status', '==', 'pending').get(),
+    ]);
 
     const stores = storesSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as any[];
     const totalTokenBalance = stores.reduce(
@@ -34,7 +19,9 @@ export async function GET(req: NextRequest) {
       0,
     );
 
-    // Pendapatan per bulan, 6 bulan terakhir (termasuk bulan ini).
+    // Transaksi dibaca per subkoleksi toko, bukan collectionGroup:
+    // query collectionGroup butuh index khusus yang belum tentu ada
+    // di project Firebase, dan itu membuat ringkasan gagal total.
     const monthlyRevenue: { month: string; revenue: number; transactions: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
@@ -45,17 +32,31 @@ export async function GET(req: NextRequest) {
         transactions: 0,
       });
     }
-    for (const doc of recentTxSnap.docs) {
-      const data = doc.data();
-      const created = new Date(data.createdAt);
-      if (Number.isNaN(created.getTime())) continue;
-      const index = 5 - ((new Date().getFullYear() - created.getFullYear()) * 12 +
-        (new Date().getMonth() - created.getMonth()));
-      if (index >= 0 && index < 6) {
-        monthlyRevenue[index].revenue += typeof data.totalAmount === 'number' ? data.totalAmount : 0;
-        monthlyRevenue[index].transactions += 1;
-      }
-    }
+    let totalTransactions = 0;
+    let totalRevenue = 0;
+    const now = new Date();
+    await Promise.all(
+      storesSnap.docs.map(async (storeDoc) => {
+        const txSnap = await storeDoc.ref
+          .collection('transactions')
+          .select('totalAmount', 'createdAt')
+          .get();
+        for (const doc of txSnap.docs) {
+          const data = doc.data();
+          const amount = typeof data.totalAmount === 'number' ? data.totalAmount : 0;
+          totalTransactions += 1;
+          totalRevenue += amount;
+          const created = new Date(data.createdAt);
+          if (Number.isNaN(created.getTime())) continue;
+          const index = 5 - ((now.getFullYear() - created.getFullYear()) * 12 +
+            (now.getMonth() - created.getMonth()));
+          if (index >= 0 && index < 6) {
+            monthlyRevenue[index].revenue += amount;
+            monthlyRevenue[index].transactions += 1;
+          }
+        }
+      }),
+    );
 
     const pendingTopUps = pendingTopUpsSnap.docs
       .map((doc) => ({ id: doc.id, ...doc.data() }) as any)
@@ -81,8 +82,8 @@ export async function GET(req: NextRequest) {
       activeStores: stores.filter((s) => (s.status ?? 'active') === 'active').length,
       totalUsers: usersCount.data().count,
       totalTokenBalance,
-      totalTransactions: txAggregate.data().count,
-      totalRevenue: txAggregate.data().revenue ?? 0,
+      totalTransactions,
+      totalRevenue,
       monthlyRevenue,
       pendingTopUpCount: pendingTopUpsSnap.size,
       pendingTopUps,
@@ -90,6 +91,9 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error('Superadmin overview error:', error);
-    return NextResponse.json({ error: 'Gagal memuat ringkasan platform' }, { status: 500 });
+    return NextResponse.json(
+      { error: `Gagal memuat ringkasan platform: ${(error as Error).message}` },
+      { status: 500 },
+    );
   }
 }

@@ -77,18 +77,27 @@ export default function SuperadminPage() {
   const loadAll = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, st, tu, se] = await Promise.all([
+      // Satu API gagal tidak boleh mengosongkan seluruh panel.
+      const [ov, st, tu, se] = await Promise.allSettled([
         apiFetch('/api/superadmin/overview'),
         apiFetch('/api/superadmin/stores'),
         apiFetch('/api/superadmin/top-ups'),
         apiFetch('/api/superadmin/settings'),
       ]);
-      setOverview(ov);
-      setStores(st.stores);
-      setTopUps(tu.topUps);
-      setSettings(se);
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Gagal memuat panel', description: (error as Error).message });
+      if (ov.status === 'fulfilled') setOverview(ov.value);
+      if (st.status === 'fulfilled') setStores(st.value.stores);
+      if (tu.status === 'fulfilled') setTopUps(tu.value.topUps);
+      if (se.status === 'fulfilled') setSettings(se.value);
+      const failed = [ov, st, tu, se].find((r) => r.status === 'rejected') as
+        | PromiseRejectedResult
+        | undefined;
+      if (failed) {
+        toast({
+          variant: 'destructive',
+          title: 'Sebagian panel gagal dimuat',
+          description: (failed.reason as Error).message,
+        });
+      }
     } finally {
       setLoading(false);
     }
