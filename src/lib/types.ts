@@ -47,6 +47,7 @@ export type Store = {
   financialSettings?: FinancialSettings;
   pradanaTokenBalance: number;
   adminUids: string[];
+  status?: 'active' | 'inactive'; // diatur superadmin; nonaktif = tidak bisa login
   createdAt: string;
   firstTransactionDate?: string | null;
   transactionCounter?: number;

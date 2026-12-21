@@ -102,6 +102,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setCurrentUser(userData);
 
+        // Superadmin mengelola platform, bukan satu toko:
+        // sesinya sah tanpa toko aktif dan diarahkan ke /superadmin.
+        if (userData.role === 'superadmin') {
+            setActiveStore(null);
+            setPradanaTokenBalance(0);
+            setIsLoading(false);
+            return;
+        }
+
         let storeIdToLoad: string | undefined;
 
         if ((userData.role === 'cashier' || userData.role === 'kitchen') && userData.storeId) {
@@ -132,6 +141,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const storeData = { id: storeDoc.id, ...storeDoc.data() } as Store;
+
+        if (storeData.status === 'inactive') {
+          throw new Error('Toko Anda sedang dinonaktifkan. Silakan hubungi administrator platform.');
+        }
 
         setActiveStore(storeData);
         setPradanaTokenBalance(storeData.pradanaTokenBalance || 0);

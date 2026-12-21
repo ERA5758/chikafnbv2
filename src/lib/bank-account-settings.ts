@@ -4,18 +4,11 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
-export type BankAccountSettings = {
-    bankName: string;
-    accountNumber: string;
-    accountHolder: string;
-};
+import { defaultBankAccountSettings } from './bank-account-shared';
+import type { BankAccountSettings } from './bank-account-shared';
 
-// Default settings if the document doesn't exist in Firestore.
-export const defaultBankAccountSettings: BankAccountSettings = {
-    bankName: 'BANK BCA',
-    accountNumber: '6225089802',
-    accountHolder: 'PT. ERA MAJU MAPAN BERSAMA PRADANA',
-};
+export { defaultBankAccountSettings };
+export type { BankAccountSettings };
 
 /**
  * Fetches Bank Account settings from Firestore.

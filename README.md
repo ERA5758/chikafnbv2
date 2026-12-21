@@ -60,6 +60,30 @@ firestore.rules   aturan keamanan Firestore (isolasi antar-toko)
 storage.rules     aturan keamanan Firebase Storage
 ```
 
+## Panel superadmin
+
+Pemilik platform mengelola seluruh tenant di `/superadmin`: ringkasan
+platform (toko, pengguna, saldo token, transaksi, pendapatan 6 bulan),
+daftar & detail toko (karyawan, penyesuaian saldo token tercatat,
+perpanjangan langganan katalog, aktif/nonaktif toko), verifikasi
+top-up token (approve menambah saldo tepat satu kali, pelanggan
+menerima notifikasi WhatsApp dari Cloud Function), dan pengaturan
+global (`appSettings`: biaya platform, rekening top-up, WhatsApp,
+promo login). Semua aksi tercatat di koleksi `superadminAuditLogs`.
+
+API-nya di `src/app/api/superadmin/*` dan hanya menerima token
+pengguna dengan custom claim `role=superadmin` atau dokumen
+`users/{uid}` berperan superadmin aktif. Menjadikan akun sebagai
+superadmin:
+
+```bash
+FIREBASE_PROJECT_ID=... FIREBASE_CLIENT_EMAIL=... FIREBASE_PRIVATE_KEY=... \
+  node scripts/set-superadmin.mjs email@contoh.com "Nama Superadmin"
+```
+
+Setelah itu pengguna logout/login lagi; login superadmin otomatis
+diarahkan ke `/superadmin`, bukan dashboard toko.
+
 ## Keamanan
 
 - Katalog publik dan pendaftaran toko berjalan lewat API route dengan

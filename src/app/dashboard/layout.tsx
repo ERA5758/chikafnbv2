@@ -19,6 +19,10 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!isLoading && !currentUser) {
       router.replace('/login');
     }
+    // Superadmin masuk ke panel platform, bukan dashboard toko
+    if (!isLoading && currentUser?.role === 'superadmin') {
+      router.replace('/superadmin');
+    }
   }, [currentUser, isLoading, router]);
 
   // While loading, show a full-screen loader
