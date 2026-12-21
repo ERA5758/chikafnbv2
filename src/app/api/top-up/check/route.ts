@@ -6,11 +6,11 @@ import { autoVerifyQrisTopUps } from '@/lib/server/topup-auto-verify';
 // mutasi GoPay (ter-throttle global 15 detik) untuk pengajuan pending
 // toko sendiri, lalu mengembalikan status pengajuan terbaru.
 export async function POST(req: NextRequest) {
-  const { auth, db } = getFirebaseAdmin();
   const authorization = req.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const { auth, db } = getFirebaseAdmin();
 
   try {
     const decoded = await auth.verifyIdToken(authorization.split('Bearer ')[1]);
