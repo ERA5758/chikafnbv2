@@ -26,6 +26,7 @@ import {
   Armchair,
   Bell,
   PackageX,
+  Package,
   CreditCard,
   ClipboardCheck,
   HandCoins,
@@ -111,6 +112,34 @@ function NoteDialog({ open, onOpenChange, note, onSave }: { open: boolean, onOpe
             </DialogContent>
         </Dialog>
     );
+}
+
+
+// Gambar produk kasir: area tetap 4:3, foto mengisi penuh
+// (object-cover), placeholder rapi bila foto kosong/gagal dimuat.
+function ProductImage({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = React.useState(false);
+  if (!src || failed) {
+    return (
+      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-muted text-muted-foreground">
+        <Package className="h-8 w-8 opacity-50" />
+        <span className="px-2 text-center text-[11px] font-medium leading-tight">{name}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+      <Image
+        src={src}
+        alt={name}
+        fill
+        sizes="(max-width: 640px) 50vw, 200px"
+        className="object-cover transition-transform duration-300 group-hover:scale-105"
+        unoptimized
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
 }
 
 export default function POS({ onPrintRequest }: POSProps) {
@@ -551,14 +580,7 @@ export default function POS({ onPrintRequest }: POSProps) {
                         onClick={() => addToCart(product)}
                       >
                         <div className="relative">
-                          <Image
-                            src={product.imageUrl}
-                            alt={product.name}
-                            width={200}
-                            height={200}
-                            className="aspect-square w-full object-cover"
-                            unoptimized
-                          />
+                          <ProductImage src={product.imageUrl} name={product.name} />
                           {isOutOfStock && (
                             <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                               <div className="text-center text-white">
@@ -569,8 +591,8 @@ export default function POS({ onPrintRequest }: POSProps) {
                           )}
                         </div>
                         <div className="p-3">
-                          <h3 className="font-semibold truncate text-sm">{product.name}</h3>
-                          <p className="text-xs text-muted-foreground">Rp {product.price.toLocaleString('id-ID')}</p>
+                          <h3 className="line-clamp-2 min-h-10 font-semibold text-sm leading-snug">{product.name}</h3>
+                          <p className="mt-0.5 text-sm font-bold text-primary">Rp {product.price.toLocaleString('id-ID')}</p>
                         </div>
                       </Card>
                     )
