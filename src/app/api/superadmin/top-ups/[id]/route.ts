@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     return NextResponse.json({
       success: true,
-      status: body.action === 'approve' ? 'completed' : 'rejected',
+      status: result.newStatus ?? (body.action === 'approve' ? 'completed' : 'rejected'),
     });
   } catch (error) {
     console.error('Superadmin top-up action error:', error);

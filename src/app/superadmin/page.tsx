@@ -63,6 +63,7 @@ export default function SuperadminPage() {
   const [settings, setSettings] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [storeSearch, setStoreSearch] = React.useState('');
+  const [storeTypeFilter, setStoreTypeFilter] = React.useState('all');
   const [topUpFilter, setTopUpFilter] = React.useState('pending');
   const [detail, setDetail] = React.useState<any>(null);
   const [confirmTopUp, setConfirmTopUp] = React.useState<{ id: string; action: 'approve' | 'reject'; label: string } | null>(null);
@@ -162,11 +163,19 @@ export default function SuperadminPage() {
   }
 
   const filteredStores = stores.filter((s) =>
-    `${s.name} ${s.location} ${s.adminName || ''} ${s.catalogSlug || ''}`
+    (storeTypeFilter === 'all' ||
+      (storeTypeFilter === 'unclassified' ? !s.storeType : s.storeType === storeTypeFilter)) &&
+    `${s.name} ${s.location} ${s.adminName || ''} ${s.catalogSlug || ''} ${storeTypeLabel(s.storeType)}`
       .toLowerCase().includes(storeSearch.toLowerCase()));
+  // Status top-up F&B 'completed'/'rejected', retail 'disetujui'/'ditolak'.
+  const topUpStatusGroup: Record<string, string[]> = {
+    pending: ['pending'],
+    completed: ['completed', 'disetujui'],
+    rejected: ['rejected', 'ditolak'],
+  };
   const filteredTopUps = topUpFilter === 'all'
     ? topUps
-    : topUps.filter((t) => t.status === topUpFilter);
+    : topUps.filter((t) => (topUpStatusGroup[topUpFilter] || [topUpFilter]).includes(t.status));
   const maxMonthly = Math.max(1, ...(overview?.monthlyRevenue || []).map((m: any) => m.revenue));
 
   return (
@@ -176,7 +185,7 @@ export default function SuperadminPage() {
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-8 w-8 text-primary" />
             <div>
-              <h1 className="text-xl font-bold">Panel Superadmin Chika POS</h1>
+              <h1 className="text-xl font-bold">Panel Superadmin Chika POS (F&B + Retail)</h1>
               <p className="text-sm text-muted-foreground">{currentUser.name} · {currentUser.email}</p>
             </div>
           </div>
@@ -206,7 +215,7 @@ export default function SuperadminPage() {
           <TabsContent value="overview" className="space-y-6 pt-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {[
-                { label: 'Total toko', value: overview?.totalStores ?? '-', sub: `${overview?.activeStores ?? '-'} aktif`, icon: StoreIcon },
+                { label: 'Total toko', value: overview?.totalStores ?? '-', sub: `${overview?.activeStores ?? '-'} aktif · F&B ${overview?.storeTypeCounts?.fnb ?? '-'} · Retail ${overview?.storeTypeCounts?.retail ?? '-'} · belum terklasifikasi ${overview?.storeTypeCounts?.unclassified ?? '-'}`, icon: StoreIcon },
                 { label: 'Total pengguna', value: overview?.totalUsers ?? '-', sub: 'semua peran', icon: Users },
                 { label: 'Saldo token platform', value: (overview?.totalTokenBalance ?? 0).toLocaleString('id-ID'), sub: 'Pradana Token', icon: Coins },
                 { label: 'Total transaksi', value: (overview?.totalTransactions ?? 0).toLocaleString('id-ID'), sub: 'semua toko', icon: Receipt },
@@ -263,6 +272,7 @@ export default function SuperadminPage() {
                           <p className="text-xs text-muted-foreground">
                             {rupiah(t.totalAmount)} · +{(t.tokensToAdd ?? 0).toLocaleString('id-ID')} token · {tanggal(t.requestedAt)}
                           </p>
+                          <StoreTypeBadge storeType={t.storeType} />
                         </div>
                         <div className="flex gap-1">
                           <Button size="sm" onClick={() => setConfirmTopUp({ id: t.id, action: 'approve', label: `${t.storeName} (+${t.tokensToAdd} token)` })}>
@@ -289,12 +299,18 @@ export default function SuperadminPage() {
 
           {/* ---------- Toko ---------- */}
           <TabsContent value="stores" className="space-y-4 pt-4">
-            <Input
-              placeholder="Cari nama toko, lokasi, admin, atau slug katalog..."
-              value={storeSearch}
-              onChange={(e) => setStoreSearch(e.target.value)}
-              className="max-w-md"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                placeholder="Cari nama toko, lokasi, admin, atau slug katalog..."
+                value={storeSearch}
+                onChange={(e) => setStoreSearch(e.target.value)}
+                className="max-w-md"
+              />
+              {[['all', 'Semua'], ['fnb', 'F&B'], ['retail', 'Retail'], ['unclassified', 'Belum terklasifikasi']].map(([value, label]) => (
+                <Button key={value} variant={storeTypeFilter === value ? 'default' : 'outline'} size="sm"
+                  onClick={() => setStoreTypeFilter(value)}>{label}</Button>
+              ))}
+            </div>
             <Card>
               <CardContent className="pt-6">
                 <StoreTable stores={filteredStores} onOpen={openDetail} />
@@ -327,7 +343,9 @@ export default function SuperadminPage() {
                           <p className="font-medium">{t.storeName}</p>
                           <p className="text-xs text-muted-foreground">
                             {t.userName} · {t.paymentMethod === 'qris' ? 'QRIS' : 'Transfer bank'}
+                            {t.uniqueCode ? ` · kode unik ${t.uniqueCode}` : ''}
                           </p>
+                          <StoreTypeBadge storeType={t.storeType} />
                         </TableCell>
                         <TableCell>{tanggal(t.requestedAt)}</TableCell>
                         <TableCell>{rupiah(t.totalAmount)}</TableCell>
@@ -416,10 +434,26 @@ export default function SuperadminPage() {
   );
 }
 
+function storeTypeLabel(storeType?: string | null) {
+  if (storeType === 'fnb') return 'F&B';
+  if (storeType === 'retail') return 'Retail';
+  return 'Belum terklasifikasi';
+}
+
+function StoreTypeBadge({ storeType }: { storeType?: string | null }) {
+  return (
+    <Badge variant={storeType ? 'outline' : 'secondary'} className="mt-1">
+      {storeTypeLabel(storeType)}
+    </Badge>
+  );
+}
+
 function StatusBadge({ status }: { status: string }) {
   if (status === 'pending') return <Badge variant="secondary">Pending</Badge>;
-  if (status === 'completed' || status === 'active') return <Badge>Disetujui</Badge>;
-  if (status === 'rejected' || status === 'inactive') return <Badge variant="destructive">{status === 'rejected' ? 'Ditolak' : 'Nonaktif'}</Badge>;
+  if (status === 'completed' || status === 'disetujui') return <Badge>Disetujui</Badge>;
+  if (status === 'rejected' || status === 'ditolak') return <Badge variant="destructive">Ditolak</Badge>;
+  if (status === 'active') return <Badge>Aktif</Badge>;
+  if (status === 'inactive') return <Badge variant="destructive">Nonaktif</Badge>;
   return <Badge variant="outline">{status}</Badge>;
 }
 
@@ -443,6 +477,7 @@ function StoreTable({ stores, onOpen, compact }: { stores: any[]; onOpen: (id: s
             <TableCell>
               <p className="font-medium">{s.name}</p>
               <p className="text-xs text-muted-foreground">{s.location}</p>
+              <StoreTypeBadge storeType={s.storeType} />
             </TableCell>
             {!compact && (
               <TableCell>
@@ -479,6 +514,7 @@ function StoreDetail({ detail, busy, onAction }: { detail: any; busy: boolean; o
   const [tokenAmount, setTokenAmount] = React.useState('');
   const [tokenReason, setTokenReason] = React.useState('');
   const [catalogMonths, setCatalogMonths] = React.useState('1');
+  const [storeType, setStoreType] = React.useState<string>(store.storeType || '');
 
   return (
     <>
@@ -504,6 +540,8 @@ function StoreDetail({ detail, busy, onAction }: { detail: any; busy: boolean; o
           <div>
             <p className="text-sm text-muted-foreground">Status toko</p>
             <StatusBadge status={store.status ?? 'active'} />
+            <p className="mt-2 text-sm text-muted-foreground">Jenis toko</p>
+            <StoreTypeBadge storeType={store.storeType} />
           </div>
         </div>
 
@@ -537,6 +575,30 @@ function StoreDetail({ detail, busy, onAction }: { detail: any; busy: boolean; o
                 onClick={() => onAction({ action: 'extend-catalog', months: Number(catalogMonths) }, 'Langganan katalog diperpanjang')}>
                 Perpanjang
               </Button>
+              <div className="border-t pt-3">
+                <Label>Jenis toko (F&B / Retail)</Label>
+                <div className="mt-1 flex gap-2">
+                  <select
+                    className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                    value={storeType}
+                    onChange={(e) => setStoreType(e.target.value)}
+                  >
+                    <option value="">Belum terklasifikasi</option>
+                    <option value="fnb">F&B</option>
+                    <option value="retail">Retail</option>
+                  </select>
+                  <Button variant="outline" disabled={busy || storeType === (store.storeType || '')}
+                    onClick={() => onAction(
+                      { action: 'set-store-type', storeType: storeType || null },
+                      'Jenis toko diperbarui',
+                    )}>
+                    Simpan jenis
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Satu Firestore untuk kedua produk; klasifikasi manual ini tercatat di audit log.
+                </p>
+              </div>
               <div className="border-t pt-3">
                 {(store.status ?? 'active') === 'active' ? (
                   <Button variant="destructive" disabled={busy}

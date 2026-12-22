@@ -58,8 +58,11 @@ export async function GET(req: NextRequest) {
       }),
     );
 
+    const storeTypeById = new Map(
+      stores.map((s) => [s.id, s.storeType === 'fnb' || s.storeType === 'retail' ? s.storeType : null]),
+    );
     const pendingTopUps = pendingTopUpsSnap.docs
-      .map((doc) => ({ id: doc.id, ...doc.data() }) as any)
+      .map((doc) => ({ id: doc.id, ...doc.data(), storeType: storeTypeById.get(doc.data().storeId) ?? null }) as any)
       .sort((a, b) => String(b.requestedAt).localeCompare(String(a.requestedAt)))
       .slice(0, 5);
 
@@ -74,11 +77,18 @@ export async function GET(req: NextRequest) {
         catalogSlug: s.catalogSlug ?? null,
         catalogSubscriptionExpiry: s.catalogSubscriptionExpiry ?? null,
         status: s.status ?? 'active',
+        storeType: s.storeType === 'fnb' || s.storeType === 'retail' ? s.storeType : null,
         createdAt: s.createdAt ?? null,
       }));
 
     return NextResponse.json({
       totalStores: stores.length,
+      // Satu panel untuk F&B + retail (Firestore bersama).
+      storeTypeCounts: {
+        fnb: stores.filter((s) => s.storeType === 'fnb').length,
+        retail: stores.filter((s) => s.storeType === 'retail').length,
+        unclassified: stores.filter((s) => s.storeType !== 'fnb' && s.storeType !== 'retail').length,
+      },
       activeStores: stores.filter((s) => (s.status ?? 'active') === 'active').length,
       totalUsers: usersCount.data().count,
       totalTokenBalance,

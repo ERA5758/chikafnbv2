@@ -13,6 +13,7 @@ export interface TopUpDecisionResult {
   error?: string;
   storeId?: string;
   tokensToAdd?: number;
+  newStatus?: string;
 }
 
 export async function decideTopUp(
@@ -22,7 +23,6 @@ export async function decideTopUp(
   actorUid: string,
   extra: { mutationId?: string } = {},
 ): Promise<TopUpDecisionResult> {
-  const newStatus = decision === 'approve' ? 'completed' : 'rejected';
   const processedAt = new Date().toISOString();
 
   const result = await db.runTransaction(async (tx) => {
@@ -42,6 +42,14 @@ export async function decideTopUp(
       return { status: 404, error: 'Toko pengajuan tidak ditemukan' } as TopUpDecisionResult;
     }
 
+    // Satu panel/koleksi untuk F&B + retail, tetapi kosakata status
+    // berbeda: retail 'disetujui'/'ditolak', F&B 'completed'/'rejected'.
+    // Status mengikuti jenis toko agar approve dari panel aplikasi
+    // mana pun tetap terbaca UI produk pemilik top-up.
+    const newStatus = storeDoc.data()?.storeType === 'retail'
+      ? (decision === 'approve' ? 'disetujui' : 'ditolak')
+      : (decision === 'approve' ? 'completed' : 'rejected');
+
     let claimRef = null;
     if (decision === 'approve' && extra.mutationId) {
       claimRef = db.collection('qrisMutationClaims').doc(extra.mutationId);
@@ -58,6 +66,8 @@ export async function decideTopUp(
     };
     if (extra.mutationId) update.autoVerifiedMutationId = extra.mutationId;
     tx.update(requestRef, update);
+    // Lepas kunci nominal unik retail (tidak ada untuk F&B, aman).
+    tx.delete(db.collection('topUpAmountLocks').doc(String(request.totalAmount)));
     tx.set(storeRef.collection('topUpRequests').doc(requestId), { ...request, ...update }, { merge: true });
 
     if (decision === 'approve') {
@@ -72,7 +82,7 @@ export async function decideTopUp(
         });
       }
     }
-    return { status: 200, storeId: request.storeId, tokensToAdd: request.tokensToAdd } as TopUpDecisionResult;
+    return { status: 200, storeId: request.storeId, tokensToAdd: request.tokensToAdd, newStatus } as TopUpDecisionResult;
   });
 
   if (result.status === 200) {

@@ -7,6 +7,8 @@ import { requireSuperAdmin, writeAuditLog } from '@/lib/server/superadmin';
 //   set-status          { status }           aktif/nonaktif (nonaktif = tidak bisa login)
 //   extend-catalog      { months }           perpanjang langganan katalog
 //   set-catalog-expiry  { expiry }           atur tanggal kedaluwarsa katalog
+//   set-store-type      { storeType }        klasifikasi fnb|retail (null = kosongkan)
+// Setiap aksi menulis superadminAuditLogs.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const gate = await requireSuperAdmin(req);
   if ('error' in gate) return gate.error;
@@ -32,29 +34,41 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         if (!reason) {
           return NextResponse.json({ error: 'Alasan penyesuaian wajib diisi' }, { status: 400 });
         }
-        const balanceBefore = store.pradanaTokenBalance ?? 0;
-        if (balanceBefore + amount < 0) {
-          return NextResponse.json({ error: 'Saldo token tidak boleh negatif' }, { status: 400 });
-        }
-        const batch = db.batch();
-        batch.update(storeRef, { pradanaTokenBalance: FieldValue.increment(amount) });
-        batch.set(storeRef.collection('tokenAdjustments').doc(), {
-          amount,
-          reason,
-          balanceBefore,
-          balanceAfter: balanceBefore + amount,
-          actorUid: uid,
-          createdAt: new Date().toISOString(),
+        // Transaksional: saldo dibaca ulang di dalam transaksi agar
+        // penyesuaian bersamaan tidak saling menimpa dan saldo tidak
+        // pernah negatif. Catatan masuk stores/{id}/tokenAdjustments
+        // (rules: hanya server yang menulis).
+        const result = await db.runTransaction(async (tx) => {
+          const fresh = await tx.get(storeRef);
+          if (!fresh.exists) return { error: 'Toko tidak ditemukan', status: 404 };
+          const balanceBefore = Number(fresh.data()?.pradanaTokenBalance) || 0;
+          if (balanceBefore + amount < 0) {
+            return { error: 'Saldo token tidak boleh negatif', status: 400 };
+          }
+          tx.update(storeRef, { pradanaTokenBalance: FieldValue.increment(amount) });
+          tx.set(storeRef.collection('tokenAdjustments').doc(), {
+            amount,
+            reason,
+            balanceBefore,
+            balanceAfter: balanceBefore + amount,
+            actorUid: uid,
+            createdAt: new Date().toISOString(),
+          });
+          return { balanceAfter: balanceBefore + amount };
         });
-        await batch.commit();
+        if ('error' in result) {
+          return NextResponse.json({ error: result.error }, { status: result.status });
+        }
         await writeAuditLog(db, uid, 'adjust-token', { storeId: id, amount, reason });
-        return NextResponse.json({ success: true, balanceAfter: balanceBefore + amount });
+        return NextResponse.json({ success: true, balanceAfter: result.balanceAfter });
       }
 
       case 'set-status': {
         if (body.status !== 'active' && body.status !== 'inactive') {
           return NextResponse.json({ error: 'Status tidak valid' }, { status: 400 });
         }
+        // Toko nonaktif diblokir di auth-context saat sesi dimuat;
+        // rules juga melindungi field status dari diubah klien toko.
         await storeRef.update({ status: body.status });
         await writeAuditLog(db, uid, 'set-store-status', { storeId: id, status: body.status });
         return NextResponse.json({ success: true });
@@ -88,6 +102,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           expiry: expiry.toISOString(),
         });
         return NextResponse.json({ success: true, catalogSubscriptionExpiry: expiry.toISOString() });
+      }
+
+      case 'set-store-type': {
+        // F&B + retail berbagi koleksi stores; toko lama tanpa
+        // storeType diklasifikasi manual dari panel, tidak ditebak.
+        if (body.storeType !== 'fnb' && body.storeType !== 'retail' && body.storeType !== null) {
+          return NextResponse.json({ error: 'Jenis toko tidak valid' }, { status: 400 });
+        }
+        const previous = store.storeType === 'fnb' || store.storeType === 'retail' ? store.storeType : null;
+        if (body.storeType === null) {
+          await storeRef.update({ storeType: FieldValue.delete() });
+        } else {
+          await storeRef.update({ storeType: body.storeType });
+        }
+        await writeAuditLog(db, uid, 'set-store-type', {
+          storeId: id, storeType: body.storeType, previousStoreType: previous,
+        });
+        return NextResponse.json({ success: true, storeType: body.storeType });
       }
 
       default:

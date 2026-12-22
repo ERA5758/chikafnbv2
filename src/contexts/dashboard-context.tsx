@@ -143,7 +143,13 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             storeId ? getDocs(query(collection(db, 'stores', storeId, 'challengePeriods'), orderBy('createdAt', 'desc'))) : Promise.resolve(emptySnapshot),
         ]);
 
-        setStores(storesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Store)));
+        // Firestore dipakai bersama Chika POS Retail: toko ber-storeType
+        // 'retail' disaring keluar agar tidak tercampur di F&B. Toko lama
+        // tanpa storeType tetap dimuat (tenant lama jangan terkunci).
+        // Superadmin tetap melihat semua untuk panel platform.
+        setStores(storesSnapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() } as Store))
+            .filter(store => isSuperAdmin || store.storeType !== 'retail'));
         setProducts(productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)));
         const loadedUsers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
         if (!loadedUsers.some(u => u.id === currentUser.id)) loadedUsers.push(currentUser);

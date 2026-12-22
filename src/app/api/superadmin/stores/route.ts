@@ -24,6 +24,8 @@ export async function GET(req: NextRequest) {
         name: s.name,
         location: s.location,
         status: s.status ?? 'active',
+        // Satu Firestore F&B + retail; kosong = belum terklasifikasi.
+        storeType: s.storeType === 'fnb' || s.storeType === 'retail' ? s.storeType : null,
         pradanaTokenBalance: s.pradanaTokenBalance ?? 0,
         catalogSlug: s.catalogSlug ?? null,
         catalogSubscriptionExpiry: s.catalogSubscriptionExpiry ?? null,

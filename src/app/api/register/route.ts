@@ -78,6 +78,8 @@ export async function POST(req: NextRequest) {
       firstTransactionDate: null,
       referralCode: referralCode || '',
       catalogSlug: catalogSlug,
+      // Satu Firestore F&B + retail: toko dari aplikasi ini F&B.
+      storeType: 'fnb',
     });
 
     const userRef = db.collection('users').doc(uid);

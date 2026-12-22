@@ -118,8 +118,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else if (userData.role === 'admin') {
             const storesQuery = query(collection(db, 'stores'), where('adminUids', 'array-contains', user.uid));
             const storesSnapshot = await getDocs(storesQuery);
-            if (!storesSnapshot.empty) {
-                storeIdToLoad = storesSnapshot.docs[0].id;
+            // Satu Firestore F&B+retail: admin yang punya toko keduanya
+            // hanya membuka toko F&B/belum terklasifikasi di sini.
+            const fnbStore = storesSnapshot.docs.find(d => d.data().storeType !== 'retail');
+            if (fnbStore) {
+                storeIdToLoad = fnbStore.id;
+            } else if (!storesSnapshot.empty) {
+                throw new Error('Akun Anda hanya terasosiasi dengan toko Retail. Silakan masuk lewat aplikasi Chika POS Retail.');
             } else {
                  throw new Error('Admin tidak terasosiasi dengan toko manapun.');
             }
@@ -142,6 +147,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const storeData = { id: storeDoc.id, ...storeDoc.data() } as Store;
 
+        if (storeData.storeType === 'retail') {
+          throw new Error('Toko Anda adalah toko Retail. Silakan masuk lewat aplikasi Chika POS Retail.');
+        }
         if (storeData.status === 'inactive') {
           throw new Error('Toko Anda sedang dinonaktifkan. Silakan hubungi administrator platform.');
         }

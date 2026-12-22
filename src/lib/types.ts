@@ -48,6 +48,9 @@ export type Store = {
   pradanaTokenBalance: number;
   adminUids: string[];
   status?: 'active' | 'inactive'; // diatur superadmin; nonaktif = tidak bisa login
+  // Satu Firestore untuk Chika POS F&B + retail: penanda jenis toko.
+  // Registrasi F&B mengisi 'fnb', retail mengisi 'retail'.
+  storeType?: 'fnb' | 'retail';
   createdAt: string;
   firstTransactionDate?: string | null;
   transactionCounter?: number;
