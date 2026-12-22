@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
                 
                 // Notify platform admin
                 if (adminGroup) {
-                    const adminMessage = `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${totalAmount.toLocaleString('id-ID')}* (+${tokensToAdd.toLocaleString('id-ID')} Token)\nMetode: *${method === 'qris' ? 'QRIS' : 'Transfer Bank'}*\nStatus: *Pending*\n\nMohon untuk segera diverifikasi melalui panel Superadmin.\n${proofUrl ? `Lihat bukti: ${proofUrl}` : 'Verifikasi otomatis dari mutasi GoPay.'}`;
+                    const adminMessage = `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${totalAmount.toLocaleString('id-ID')}* (+${tokensToAdd.toLocaleString('id-ID')} Token)\nMetode: *${method === 'qris' ? 'QRIS' : 'Transfer Bank'}*\nStatus: *Pending*\n\nMohon untuk segera diverifikasi melalui panel Superadmin.\n${proofUrl ? (String(proofUrl).startsWith('r2://') ? 'Bukti pembayaran: lihat di panel Superadmin.' : `Lihat bukti: ${proofUrl}`) : 'Verifikasi otomatis dari mutasi GoPay.'}`;
                     internalSendWhatsapp(deviceId, adminGroup, adminMessage, true);
                 }
                 

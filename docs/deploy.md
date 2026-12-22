@@ -20,6 +20,14 @@ Lihat `.env.example`. Minimal:
 - `WHATSAPP_DEVICE_ID`, `WHATSAPP_ADMIN_GROUP` untuk notifikasi
 - Opsional deteksi mutasi: `GOPAY_MERCHANT_ID`,
   `GOPAY_ACCESS_TOKEN`, `GOPAY_REFRESH_TOKEN`, `CRON_SECRET`
+- Penyimpanan gambar Cloudflare R2: `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`,
+  `R2_PUBLIC_BASE_URL`. Tanpa ini upload gambar tetap ke Firebase
+  Storage. Cara buat: akun Cloudflare > R2 > buat bucket > aktifkan
+  akses publik (r2.dev atau domain sendiri) untuk `R2_PUBLIC_BASE_URL`
+  > Manage R2 API Tokens > buat token Object Read & Write khusus
+  bucket itu. Bukti top-up tersimpan privat dan hanya dibaca
+  superadmin lewat URL bertanda tangan.
 
 ## Langkah deploy (Firebase)
 

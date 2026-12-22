@@ -17,6 +17,7 @@ import { Loader, Banknote, History, Send, Copy, Coins, QrCode as QrCodeIcon, Lan
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { uploadImageToR2, R2_NOT_CONFIGURED } from "@/lib/upload-image";
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import type { TopUpRequest } from '@/lib/types';
 import { getBankAccountSettings, type BankAccountSettings } from '@/lib/bank-account-settings';
@@ -102,10 +103,16 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
         throw new Error("Authentication failed. Please log in again.");
       }
       
-      const storage = getStorage();
-      const proofRef = ref(storage, `top-up-proofs/${activeStore.id}/${Date.now()}-${proofFile.name}`);
-      const uploadResult = await uploadBytes(proofRef, proofFile);
-      const proofUrl = await getDownloadURL(uploadResult.ref);
+      let proofUrl: string;
+      try {
+        proofUrl = await uploadImageToR2(proofFile, 'top-up-proofs');
+      } catch (e) {
+        if ((e as Error).message !== R2_NOT_CONFIGURED) throw e;
+        const storage = getStorage();
+        const proofRef = ref(storage, `top-up-proofs/${activeStore.id}/${Date.now()}-${proofFile.name}`);
+        const uploadResult = await uploadBytes(proofRef, proofFile);
+        proofUrl = await getDownloadURL(uploadResult.ref);
+      }
 
       const totalAmount = amount + uniqueCode;
       const tokensToAdd = amount / feeSettings.tokenValueRp;

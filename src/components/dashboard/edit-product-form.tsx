@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { db, storage } from '@/lib/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { uploadImageToR2, R2_NOT_CONFIGURED } from '@/lib/upload-image';
 import Image from 'next/image';
 import { Textarea } from '../ui/textarea';
 
@@ -104,9 +105,14 @@ export function EditProductForm({ setDialogOpen, userRole, onProductUpdated, act
         if (imageFile) {
             const fileExtension = imageFile.name.split('.').pop();
             const safeFileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExtension}`;
-            const imageRef = ref(storage, `products/${activeStore.id}/${safeFileName}`);
-            await uploadBytes(imageRef, imageFile);
-            imageUrl = await getDownloadURL(imageRef);
+            try {
+                imageUrl = await uploadImageToR2(imageFile, 'products');
+            } catch (e) {
+                if ((e as Error).message !== R2_NOT_CONFIGURED) throw e;
+                const imageRef = ref(storage, `products/${activeStore.id}/${safeFileName}`);
+                await uploadBytes(imageRef, imageFile);
+                imageUrl = await getDownloadURL(imageRef);
+            }
         }
 
         await updateDoc(productRef, {

@@ -334,11 +334,23 @@ export default function SuperadminPage() {
                         <TableCell>+{(t.tokensToAdd ?? 0).toLocaleString('id-ID')}</TableCell>
                         <TableCell><StatusBadge status={t.status} /></TableCell>
                         <TableCell>
-                          {t.proofUrl && (
+                          {t.proofUrl && (t.proofUrl.startsWith('r2://') ? (
+                            <button
+                              className="inline-flex items-center text-primary underline"
+                              onClick={async () => {
+                                const key = t.proofUrl!.slice('r2://'.length);
+                                const res = await apiFetch(`/api/superadmin/proof-url?key=${encodeURIComponent(key)}`);
+                                const data = await res.json().catch(() => ({}));
+                                if (data.url) window.open(data.url, '_blank', 'noreferrer');
+                              }}
+                            >
+                              Lihat <ExternalLink className="ml-1 h-3 w-3" />
+                            </button>
+                          ) : (
                             <a href={t.proofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center text-primary underline">
                               Lihat <ExternalLink className="ml-1 h-3 w-3" />
                             </a>
-                          )}
+                          ))}
                         </TableCell>
                         <TableCell>
                           {t.status === 'pending' && (
