@@ -1,6 +1,6 @@
 import { getAuth } from 'firebase/auth';
 
-// Upload gambar ke Cloudflare R2 lewat presigned URL dari server.
+// Upload gambar ke Cloudflare R2 lewat server (tanpa CORS bucket).
 // Gambar dikompres dulu di perangkat (maks 1200px, WebP) supaya hemat
 // kuota gratis R2 dan katalog cepat dibuka pelanggan.
 // Bila R2 belum dikonfigurasi di server, melempar R2_NOT_CONFIGURED dan
@@ -47,24 +47,18 @@ export async function uploadImageToR2(file: File, kind: UploadKind): Promise<str
   const idToken = await user.getIdToken();
   const { blob, contentType } = await compressImage(file);
 
-  const res = await fetch('/api/upload/presign', {
+  const res = await fetch('/api/upload', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': contentType,
+      'x-upload-kind': kind,
       Authorization: `Bearer ${idToken}`,
     },
-    body: JSON.stringify({ kind, contentType, size: blob.size }),
+    body: blob,
   });
   if (res.status === 501) throw new Error(R2_NOT_CONFIGURED);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || 'Gagal meminta izin upload');
-
-  const put = await fetch(data.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': contentType },
-    body: blob,
-  });
-  if (!put.ok) throw new Error(`Upload ke R2 gagal (${put.status})`);
+  if (!res.ok) throw new Error(data?.error || 'Upload gambar gagal');
 
   return data.publicUrl || `r2://${data.key}`;
 }
