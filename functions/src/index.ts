@@ -38,15 +38,36 @@ function getWhatsappSettings(): WhatsappSettings {
   return { deviceId, adminGroup };
 }
 
+// Gateway WhatsApp MiraWA internal (sama seperti aplikasi utama):
+// default https://mirawa.up.railway.app, WHATSAPP_GATEWAY_URL boleh
+// override, hanya https agar device_id tidak terkirim teks polos.
+const WHATSAPP_GATEWAY_DEFAULT = 'https://mirawa.up.railway.app';
+
+function resolveWhatsappGatewayBaseUrl(): string {
+  const value = (process.env.WHATSAPP_GATEWAY_URL ?? '').trim();
+  if (!value) return WHATSAPP_GATEWAY_DEFAULT;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('WHATSAPP_GATEWAY_URL tidak valid; pesan WhatsApp tidak dikirim.');
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error('WHATSAPP_GATEWAY_URL harus https; pesan WhatsApp tidak dikirim.');
+  }
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${path}`;
+}
+
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
     const formData = new FormData();
     formData.append('device_id', deviceId);
     formData.append(isGroup ? 'group' : 'number', target);
     formData.append('message', message);
     const endpoint = isGroup ? 'sendGroup' : 'send';
-    const webhookUrl = `https://app.whacenter.com/api/${endpoint}`;
 
     try {
+        const webhookUrl = `${resolveWhatsappGatewayBaseUrl()}/api/${endpoint}`;
         const fetch = (await import('node-fetch')).default;
         const response = await fetch(webhookUrl, {
             method: 'POST',
@@ -54,13 +75,13 @@ async function internalSendWhatsapp(deviceId: string, target: string, message: s
         });
 
         if (!response.ok) {
-            const responseJson: unknown = await response.json();
+            const responseJson: unknown = await response.json().catch(() => null);
             const reason = (typeof responseJson === 'object' && responseJson && 'reason' in responseJson) ? responseJson.reason : 'Unknown error';
-            logger.error('WhaCenter API HTTP Error:', { status: response.status, body: reason });
+            logger.error('WhatsApp gateway API HTTP Error:', { status: response.status, body: reason });
         } else {
-            const responseJson: unknown = await response.json();
+            const responseJson: unknown = await response.json().catch(() => null);
             if (typeof responseJson === 'object' && responseJson && 'status' in responseJson && responseJson.status === 'error' && 'reason' in responseJson) {
-                logger.error('WhaCenter API Error:', responseJson.reason);
+                logger.error('WhatsApp gateway API Error:', responseJson.reason);
             }
         }
     } catch (error) {

@@ -3,34 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { getOrderReadyFollowUp } from '@/ai/flows/order-ready-follow-up';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
+import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
-    const formData = new FormData();
-    formData.append('device_id', deviceId);
-    formData.append(isGroup ? 'group' : 'number', target);
-    formData.append('message', message);
-    const endpoint = isGroup ? 'sendGroup' : 'send';
-    const webhookUrl = `https://app.whacenter.com/api/${endpoint}`;
-
     try {
-        const response = await fetch(webhookUrl, {
-            method: 'POST',
-            body: formData,
-        });
-
-        if (!response.ok) {
-            const responseJson = await response.json();
-            console.error('WhaCenter API HTTP Error:', { status: response.status, body: responseJson });
-            throw new Error(`WhaCenter API responded with status ${response.status}`);
-        }
-
-        const responseJson = await response.json();
-        if (responseJson.status === 'error') {
-            console.error('WhaCenter API Error:', responseJson.reason);
-            throw new Error(responseJson.reason || 'An error occurred with the WhatsApp service.');
-        }
-        return responseJson;
-
+        return await sendWhatsappViaGateway(deviceId, target, message, isGroup);
     } catch (error) {
         console.error("Failed to send WhatsApp message:", error);
         throw error;
