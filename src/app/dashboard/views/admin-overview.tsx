@@ -491,7 +491,7 @@ export default function AdminOverview() {
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={monthlyGrowthData}>
               <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `Rp${Number(value) / 1000000} Jt`} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => Number(value) >= 1000000 ? `Rp${(Number(value) / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} Jt` : `Rp${(Number(value) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: 'hsl(var(--background))',

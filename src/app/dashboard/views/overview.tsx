@@ -376,7 +376,7 @@ export default function Overview() {
                 margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
               >
                 <YAxis
-                  tickFormatter={(value) => `Rp${Number(value) / 1000000} Jt`}
+                  tickFormatter={(value) => Number(value) >= 1000000 ? `Rp${(Number(value) / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} Jt` : `Rp${(Number(value) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`}
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
