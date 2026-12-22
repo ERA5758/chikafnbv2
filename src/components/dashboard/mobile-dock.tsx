@@ -33,10 +33,13 @@ export function MobileDock({ pradanaTokenBalance }: { pradanaTokenBalance: numbe
 
   if (!currentUser) return null;
 
+  // Grup Pengaturan Toko selalu ditampilkan walau itemnya khusus
+  // admin: panelnya memuat Tema + Keluar, dan kasir/dapur tidak
+  // punya menu admin sehingga tanpa ini tombol Keluar hilang.
   const groups = MENU_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => item.roles.includes(currentUser.role)),
-  })).filter((group) => group.items.length > 0);
+  })).filter((group) => group.items.length > 0 || group.group === 'Pengaturan Toko');
 
   const navigate = (view: string) => {
     const params = new URLSearchParams(searchParams.toString());
