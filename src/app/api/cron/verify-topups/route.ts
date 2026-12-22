@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { autoVerifyQrisTopUps } from '@/lib/server/topup-auto-verify';
+import { checkPendingHubTopUps } from '@/lib/server/topup-hub-verify';
 
 // Cek mutasi berkala untuk top-up QRIS pending, dipanggil cron
 // eksternal/Vercel Cron dengan header Authorization: Bearer CRON_SECRET.
@@ -11,5 +12,6 @@ export async function GET(req: NextRequest) {
   }
   const { db } = getFirebaseAdmin();
   const summary = await autoVerifyQrisTopUps(db);
-  return NextResponse.json(summary);
+  const hub = await checkPendingHubTopUps(db).catch(() => ({ checked: 0, approved: 0 }));
+  return NextResponse.json({ ...summary, hub });
 }

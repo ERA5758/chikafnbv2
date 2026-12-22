@@ -47,7 +47,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
   const [bankSettings, setBankSettings] = React.useState<BankAccountSettings | null>(null);
   const [qrisSettings, setQrisSettings] = React.useState<PlatformQrisSettings | null>(null);
   const [paymentMethod, setPaymentMethod] = React.useState<'bank-transfer' | 'qris'>('bank-transfer');
-  const [qrisRequest, setQrisRequest] = React.useState<{ id: string; totalAmount: number; uniqueCode: number } | null>(null);
+  const [qrisRequest, setQrisRequest] = React.useState<{ id: string; totalAmount: number; uniqueCode: number; qrisPayload?: string | null; merchantName?: string } | null>(null);
   const [qrisStatus, setQrisStatus] = React.useState<'waiting' | 'completed' | 'rejected'>('waiting');
   const [isCreatingQris, setIsCreatingQris] = React.useState(false);
 
@@ -183,8 +183,15 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
         });
         const result = await response.json().catch(() => ({}));
         if (response.ok && result.requestId) {
-          setUniqueCode(code);
-          setQrisRequest({ id: result.requestId, totalAmount, uniqueCode: code });
+          const serverCode = Number(result.uniqueCode ?? code);
+          setUniqueCode(serverCode);
+          setQrisRequest({
+            id: result.requestId,
+            totalAmount: Number(result.totalAmount ?? totalAmount),
+            uniqueCode: serverCode,
+            qrisPayload: result.qrisPayload || null,
+            merchantName: result.merchantName || '',
+          });
           setQrisStatus('waiting');
           return;
         }
@@ -309,9 +316,9 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                    ) : (
                      <>
                        <QrisPaymentCode
-                         qrisPayload={qrisSettings.payload}
+                         qrisPayload={qrisRequest.qrisPayload || qrisSettings.payload}
                          amount={qrisRequest.totalAmount}
-                         storeName={qrisSettings.merchantName || 'Chika POS'}
+                         storeName={qrisRequest.merchantName || qrisSettings.merchantName || 'Chika POS'}
                          reference={`TOPUP-${qrisRequest.uniqueCode}`}
                          size={220}
                        />

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
 import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
+import { createHubInvoice, paymentHubConfig } from '@/lib/server/payment-hub';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
     try {
@@ -42,6 +43,68 @@ export async function POST(req: NextRequest) {
         // otomatis dari mutasi GoPay); transfer bank wajib bukti.
         if (!storeId || !storeName || !amount || !tokensToAdd || !totalAmount || (method !== 'qris' && !proofUrl)) {
             return NextResponse.json({ error: 'Missing required top-up data.' }, { status: 400 });
+        }
+
+
+        // Jalur payment hub MiraPay (bila env terisi): invoice QRIS
+        // dibuat hub dengan nominal unik global, pelunasan lewat
+        // webhook /api/payment-hub/webhook + polling status hub.
+        // Env kosong = jalur lama di bawah persis seperti sebelumnya.
+        const hubConfig = method === 'qris' ? paymentHubConfig() : null;
+        if (hubConfig) {
+            const requestRef = db.collection('topUpRequests').doc();
+            let hubInvoice;
+            try {
+                hubInvoice = await createHubInvoice(hubConfig, {
+                    externalId: requestRef.id,
+                    amount: Math.round(Number(amount)),
+                    description: `Top-up token Chika POS F&B — ${storeName}`,
+                });
+            } catch (hubError) {
+                return NextResponse.json(
+                    { error: `Payment hub tidak bisa membuat invoice QRIS: ${(hubError as Error).message}` },
+                    { status: 502 },
+                );
+            }
+            const hubRequestData = {
+                storeId,
+                storeName,
+                userId: uid,
+                userName: name || 'User',
+                amount: Math.round(Number(amount)),
+                tokensToAdd,
+                uniqueCode: hubInvoice.unique_code,
+                totalAmount: hubInvoice.amount_payable,
+                proofUrl: null,
+                paymentMethod: method,
+                status: 'pending' as const,
+                requestedAt: new Date().toISOString(),
+                hubInvoiceId: hubInvoice.invoice_id,
+                hubMerchantName: hubInvoice.merchant_name,
+            };
+            await requestRef.set(hubRequestData);
+            (async () => {
+                try {
+                    const { deviceId, adminGroup } = await getWhatsappSettings("platform");
+                    if (deviceId && adminGroup) {
+                        internalSendWhatsapp(deviceId, adminGroup,
+                            `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${hubInvoice.amount_payable.toLocaleString('id-ID')}* (+${Number(tokensToAdd).toLocaleString('id-ID')} Token)\nMetode: *QRIS (payment hub MiraPay)*\nStatus: *Pending*\n\nVerifikasi otomatis dari mutasi GoPay lewat payment hub.`,
+                            true);
+                    }
+                } catch (whatsappError) {
+                    console.error("Error sending top-up notifications:", whatsappError);
+                }
+            })();
+            return NextResponse.json({
+                success: true,
+                requestId: requestRef.id,
+                uniqueCode: hubInvoice.unique_code,
+                totalAmount: hubInvoice.amount_payable,
+                tokensToAdd,
+                hubInvoiceId: hubInvoice.invoice_id,
+                qrisPayload: hubInvoice.qris_payload,
+                merchantName: hubInvoice.merchant_name,
+            });
         }
 
         if (method === 'qris') {

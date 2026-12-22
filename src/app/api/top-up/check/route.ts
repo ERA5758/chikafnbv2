@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { autoVerifyQrisTopUps } from '@/lib/server/topup-auto-verify';
+import { checkHubTopUp } from '@/lib/server/topup-hub-verify';
 
 // Dipanggil dialog top-up toko setelah membayar QRIS: memicu cek
 // mutasi GoPay (ter-throttle global 15 detik) untuk pengajuan pending
@@ -24,6 +25,16 @@ export async function POST(req: NextRequest) {
     const isMember = user?.storeId === storeId || user?.role === 'superadmin';
     if (!isMember) {
       return NextResponse.json({ error: 'Bukan anggota toko ini' }, { status: 403 });
+    }
+
+    const requestDocFirst = await db.collection('topUpRequests').doc(requestId).get();
+    if (requestDocFirst.data()?.hubInvoiceId) {
+      const hubResult = await checkHubTopUp(db, requestId, requestDocFirst.data()!.hubInvoiceId);
+      return NextResponse.json({
+        status: hubResult.status,
+        throttled: false,
+        ...(hubResult.error ? { checkError: hubResult.error } : {}),
+      });
     }
 
     const summary = await autoVerifyQrisTopUps(db, { storeId });
