@@ -20,7 +20,7 @@ import { QrCodeDialog } from '@/components/dashboard/QrCodeDialog';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { uploadImageToR2, R2_NOT_CONFIGURED } from '@/lib/upload-image';
+import { uploadImageToR2 } from '@/lib/upload-image';
 import { decodeQrisImage } from '@/lib/qris-image';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -162,7 +162,7 @@ export default function CatalogSettings() {
         try {
             downloadURL = await uploadImageToR2(qrisImageFile, 'qris-images');
         } catch (e) {
-            if ((e as Error).message !== R2_NOT_CONFIGURED) throw e;
+            console.warn('Upload R2 gagal, memakai Firebase Storage:', e);
             const imageRef = ref(storage, `qris_images/${activeStore.id}/${Date.now()}-${qrisImageFile.name}`);
             await uploadBytes(imageRef, qrisImageFile);
             downloadURL = await getDownloadURL(imageRef);

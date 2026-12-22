@@ -27,7 +27,11 @@ Lihat `.env.example`. Minimal:
   akses publik (r2.dev atau domain sendiri) untuk `R2_PUBLIC_BASE_URL`
   > Manage R2 API Tokens > buat token Object Read & Write khusus
   bucket itu. Bukti top-up tersimpan privat dan hanya dibaca
-  superadmin lewat URL bertanda tangan.
+  superadmin lewat URL bertanda tangan. Bucket juga wajib punya
+  kebijakan CORS agar browser boleh PUT langsung: AllowedOrigins
+  `https://chikafnb.vercel.app`, AllowedMethods `PUT, GET`,
+  AllowedHeaders `content-type`. Tanpa CORS upload R2 gagal di
+  browser dan aplikasi jatuh kembali ke Firebase Storage.
 
 ## Langkah deploy (Firebase)
 

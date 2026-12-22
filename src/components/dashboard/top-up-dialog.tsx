@@ -17,7 +17,7 @@ import { Loader, Banknote, History, Send, Copy, Coins, QrCode as QrCodeIcon, Lan
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { uploadImageToR2, R2_NOT_CONFIGURED } from "@/lib/upload-image";
+import { uploadImageToR2 } from "@/lib/upload-image";
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import type { TopUpRequest } from '@/lib/types';
 import { getBankAccountSettings, type BankAccountSettings } from '@/lib/bank-account-settings';
@@ -107,7 +107,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
       try {
         proofUrl = await uploadImageToR2(proofFile, 'top-up-proofs');
       } catch (e) {
-        if ((e as Error).message !== R2_NOT_CONFIGURED) throw e;
+        console.warn('Upload R2 gagal, memakai Firebase Storage:', e);
         const storage = getStorage();
         const proofRef = ref(storage, `top-up-proofs/${activeStore.id}/${Date.now()}-${proofFile.name}`);
         const uploadResult = await uploadBytes(proofRef, proofFile);
