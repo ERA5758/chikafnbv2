@@ -26,11 +26,11 @@ import {
   Armchair,
   Bell,
   PackageX,
-  Package,
   CreditCard,
   ClipboardCheck,
   HandCoins,
   MessageSquare,
+  Package,
 } from 'lucide-react';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
@@ -114,9 +114,8 @@ function NoteDialog({ open, onOpenChange, note, onSave }: { open: boolean, onOpe
     );
 }
 
-
-// Gambar produk kasir: area tetap 4:3, foto mengisi penuh
-// (object-cover), placeholder rapi bila foto kosong/gagal dimuat.
+// Gambar produk kasir: area tetap 4:3, foto object-cover,
+// placeholder rapi bila foto kosong/gagal dimuat.
 function ProductImage({ src, name }: { src?: string | null; name: string }) {
   const [failed, setFailed] = React.useState(false);
   if (!src || failed) {
@@ -129,15 +128,7 @@ function ProductImage({ src, name }: { src?: string | null; name: string }) {
   }
   return (
     <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-      <Image
-        src={src}
-        alt={name}
-        fill
-        sizes="(max-width: 640px) 50vw, 200px"
-        className="object-cover transition-transform duration-300 group-hover:scale-105"
-        unoptimized
-        onError={() => setFailed(true)}
-      />
+      <Image src={src} alt={name} fill sizes="(max-width: 640px) 50vw, 200px" className="object-cover" unoptimized onError={() => setFailed(true)} />
     </div>
   );
 }
@@ -541,9 +532,9 @@ export default function POS({ onPrintRequest }: POSProps) {
 
   return (
     <>
-      <div className="grid flex-1 items-start gap-4 lg:grid-cols-3 xl:grid-cols-5 non-printable">
-        <div className="lg:col-span-2 xl:col-span-3">
-          <Card>
+      <div className="grid w-full min-w-0 max-w-full flex-1 items-start gap-4 lg:grid-cols-3 xl:grid-cols-5 non-printable [&>*]:min-w-0">
+        <div className="min-w-0 max-w-full lg:col-span-2 xl:col-span-3">
+          <Card className="min-w-0 max-w-full overflow-hidden">
             <CardHeader className="border-b">
               <div className="relative flex items-center gap-2">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -560,9 +551,9 @@ export default function POS({ onPrintRequest }: POSProps) {
                 </Button>
               </div>
             </CardHeader>
-            <ScrollArea className="h-[calc(100vh-220px)]">
-              <CardContent className="p-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <ScrollArea className="h-[calc(100vh-220px)] w-full max-w-full">
+              <CardContent className="p-3 sm:p-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 [&>*]:min-w-0">
                   {isLoading ? (
                     Array.from({ length: 12 }).map((_, i) => (
                       <Skeleton key={i} className="aspect-square w-full rounded-lg" />
@@ -574,7 +565,7 @@ export default function POS({ onPrintRequest }: POSProps) {
                       <Card
                         key={product.id}
                         className={cn(
-                          "overflow-hidden cursor-pointer group relative transition-all",
+                          "min-w-0 overflow-hidden cursor-pointer group relative transition-all",
                           isOutOfStock ? "pointer-events-none" : "hover:shadow-md hover:-translate-y-1"
                         )}
                         onClick={() => addToCart(product)}
@@ -591,8 +582,8 @@ export default function POS({ onPrintRequest }: POSProps) {
                           )}
                         </div>
                         <div className="p-3">
-                          <h3 className="line-clamp-2 min-h-10 font-semibold text-sm leading-snug">{product.name}</h3>
-                          <p className="mt-0.5 text-sm font-bold text-primary">Rp {product.price.toLocaleString('id-ID')}</p>
+                          <h3 className="font-semibold truncate text-sm">{product.name}</h3>
+                          <p className="text-xs text-muted-foreground">Rp {product.price.toLocaleString('id-ID')}</p>
                         </div>
                       </Card>
                     )
@@ -602,10 +593,10 @@ export default function POS({ onPrintRequest }: POSProps) {
             </ScrollArea>
           </Card>
         </div>
-        <div className="xl:col-span-2">
-          <Card>
+        <div className="min-w-0 max-w-full xl:col-span-2">
+          <Card className="min-w-0 max-w-full overflow-hidden">
             <CardHeader>
-              <CardTitle className="font-headline tracking-wider">
+              <CardTitle className="font-headline text-xl tracking-wider sm:text-2xl">
                 Pesanan Baru untuk {tableName || 'Take Away'}
               </CardTitle>
             </CardHeader>
