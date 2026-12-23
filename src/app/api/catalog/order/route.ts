@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import type { OrderPayload, Table } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
+import { pushToStore } from '@/lib/server/web-push';
 
 export async function POST(req: NextRequest) {
     const { db } = getFirebaseAdmin();
@@ -57,6 +58,15 @@ export async function POST(req: NextRequest) {
             transaction.set(newTableRef, newTableData);
             
             return { id: newTableRef.id, ...newTableData };
+        });
+
+        // Web Push ke staf toko tujuan (admin/kasir yang mengaktifkan
+        // notifikasi). Env VAPID kosong = dilewati diam-diam.
+        await pushToStore(db, storeId, {
+            title: 'Pesanan katalog baru',
+            body: `${customer.name} \u2022 Rp ${(Number(totalAmount) || 0).toLocaleString('id-ID')}`,
+            url: '/dashboard',
+            tag: `order-${newTable.id}`,
         });
 
         return NextResponse.json({ success: true, message: 'Pesanan berhasil dikirim ke kasir.', table: newTable });
