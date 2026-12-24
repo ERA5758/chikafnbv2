@@ -4,6 +4,7 @@ import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { getTransactionFeeSettings } from '@/lib/server/app-settings';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
 import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
+import { ensureHubProvisioning } from '@/lib/server/provisioning';
 import type { UserRecord } from 'firebase-admin/auth';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
@@ -87,6 +88,14 @@ export async function POST(req: NextRequest) {
     await batch.commit();
     console.info(`New store and admin created successfully for ${email}`);
 
+    // Provisioning MiraHub otomatis mengikuti trial (kuota Growth):
+    // best-effort, env kosong/gagal tidak pernah menggagalkan
+    // registrasi toko — status jujurnya dikembalikan ke klien dan
+    // toko bisa menghubungkan dari Pengaturan -> Koneksi MiraHub.
+    const provisioning = await ensureHubProvisioning(storeId, {
+      ownerEmail: email,
+    }).catch(() => null);
+
     (async () => {
         try {
             const { deviceId, adminGroup } = await getWhatsappSettings('platform');
@@ -106,7 +115,12 @@ export async function POST(req: NextRequest) {
         }
     })();
     
-    return NextResponse.json({ success: true, storeId });
+    return NextResponse.json({
+      success: true,
+      storeId,
+      provisioningStatus: provisioning?.status || 'failed',
+      provisioningMessage: provisioning?.message || '',
+    });
 
   } catch (error: any) {
     if (newUser) {

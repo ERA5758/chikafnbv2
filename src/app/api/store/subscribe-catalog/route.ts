@@ -11,6 +11,7 @@ import {
   TRIAL_PLAN_ID,
   type BillingCycle,
 } from '@/lib/subscription-plans';
+import { ensureHubProvisioning } from '@/lib/server/provisioning';
 
 /**
  * Langganan paket resmi (Starter/Growth/Bisnis + trial 14 hari),
@@ -118,7 +119,19 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ success: true, ...result });
+    // Paket/trial berubah: sinkron kuota MiraHub mengikuti paket
+    // baru. Best-effort — kegagalan provisioning tidak menggagalkan
+    // langganan yang sudah terbayar; status jujurnya dikembalikan.
+    const provisioning = (plan || isTrial14)
+      ? await ensureHubProvisioning(storeId).catch(() => null)
+      : null;
+
+    return NextResponse.json({
+      success: true,
+      ...result,
+      provisioningStatus: provisioning?.status || '',
+      provisioningMessage: provisioning?.message || '',
+    });
   } catch (error) {
     console.error('Error processing subscription:', error);
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { requireSuperAdmin, writeAuditLog } from '@/lib/server/superadmin';
+import { ensureHubProvisioning } from '@/lib/server/provisioning';
 
 // Aksi superadmin terhadap satu toko:
 //   adjust-token        { amount, reason }   tambah/kurangi saldo token, tercatat
@@ -71,6 +72,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         // rules juga melindungi field status dari diubah klien toko.
         await storeRef.update({ status: body.status });
         await writeAuditLog(db, uid, 'set-store-status', { storeId: id, status: body.status });
+        // Status berubah: kuota MiraHub ikut (nonaktif -> 0/0).
+        // Best-effort, tidak menggagalkan aksi superadmin.
+        await ensureHubProvisioning(id).catch(() => null);
         return NextResponse.json({ success: true });
       }
 
@@ -88,6 +92,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const expiry = base.toISOString();
         await storeRef.update({ catalogSubscriptionExpiry: expiry });
         await writeAuditLog(db, uid, 'extend-catalog', { storeId: id, months, expiry });
+        await ensureHubProvisioning(id).catch(() => null);
         return NextResponse.json({ success: true, catalogSubscriptionExpiry: expiry });
       }
 
@@ -101,6 +106,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           storeId: id,
           expiry: expiry.toISOString(),
         });
+        await ensureHubProvisioning(id).catch(() => null);
         return NextResponse.json({ success: true, catalogSubscriptionExpiry: expiry.toISOString() });
       }
 

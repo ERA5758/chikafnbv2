@@ -44,6 +44,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { AIConfirmationDialog } from '@/components/dashboard/ai-confirmation-dialog';
+import { MirahubConnectionCard } from '@/components/dashboard/mirahub-connection-card';
 
 interface TextToSpeechInput {
   text: string;
@@ -439,6 +440,9 @@ export default function Settings() {
                     </Button>
                 </CardContent>
             </Card>
+        )}
+        {currentUser?.role === 'admin' && activeStore && (
+            <MirahubConnectionCard />
         )}
         <Card>
           <CardHeader>

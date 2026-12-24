@@ -177,3 +177,34 @@ di kartu paket. Bayar memakai saldo token tetap pilihan kedua.
 Checkout aktif bila env `PAYMENT_HUB_URL` + `PAYMENT_HUB_API_KEY` +
 `PAYMENT_HUB_WEBHOOK_SECRET` terisi di Vercel; bila belum, tombol
 menampilkan daftar env yang kurang.
+
+## Provisioning MiraHub otomatis
+
+Satu langganan Chika POS sudah termasuk MiraHub (MiraQRIS +
+WhatsApp AI CS) beserta kuotanya: tenant MiraHub tipe `chika-fnb`
+dibuat otomatis saat toko dibuat (trial 14 hari kuota Growth
+1.500 WhatsApp + 1.000 AI) atau saat admin pertama membuka
+Pengaturan -> Koneksi MiraHub, lalu kuotanya disinkronkan mengikuti
+paket (Starter 300/0 tanpa AI, Growth 1.500/1.000, Bisnis
+4.500/3.000; trial/paket habis atau toko nonaktif = 0/0) pada
+checkout lunas, pembayaran paket dari saldo token, aksi superadmin,
+dan lazy check saat halaman koneksi dibuka. Tenant provisioning
+tidak melihat harga paket MiraHub, hanya kuota + top-up; owner
+pairing WhatsApp + mengatur QRIS di dashboard MiraHub dengan email
+owner toko yang terverifikasi.
+
+Kredensial hasil provisioning (API key + webhook secret, terotasi
+tiap panggilan sah) disimpan terenkripsi AES-256-GCM server-side di
+koleksi `mirahubConnections` (rules server-only) dan tidak pernah
+dikirim ke klien. Koneksi manual existing tidak pernah ditimpa
+diam-diam: pindah ke otomatis hanya lewat tombol eksplisit
+berperingatan di Pengaturan -> Koneksi MiraHub. Env provisioning
+kosong/gagal = pesan jujur + fallback manual, registrasi toko tidak
+pernah gagal karenanya. Env server: `CHIKA_PROVISIONING_SECRET`
+(sama dengan secret provisioning sisi MiraHub) + `MIRAHUB_BASE_URL`
+opsional (bawaan `https://hub.era5758.biz.id`), diisi langsung di
+Vercel jangan lewat chat/commit. Webhook `payment.paid` tenant
+diterima di `/api/webhooks/mirahub` (verifikasi HMAC, konvensi
+external_id `chikafnb-{storeId}-...`); pelunasan order kasir/katalog
+lewat MiraHub belum dibangun, webhook terverifikasi baru dicatat
+sebagai tanda terima.

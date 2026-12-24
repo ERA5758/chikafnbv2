@@ -410,6 +410,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Koneksi MiraHub toko (API key + webhook secret terenkripsi
+    // AES-256-GCM): server-only (Admin SDK). Tenant hanya melihat
+    // status + 4 karakter terakhir lewat API terautentikasi.
+    match /mirahubConnections/{storeId} {
+      allow read, write: if false;
+    }
+
     // Antrean order lama Paguyuban: server-only. Checkout kasir
     // per UMKM dan order katalog sekarang diproses API Next.js
     // (Admin SDK); klien tidak lagi menulis antrean ini.
