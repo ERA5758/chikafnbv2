@@ -163,3 +163,14 @@ Kelebihan kuota memakai saldo token bersama (top-up min Rp25.000):
 WhatsApp Rp20/pesan, balasan AI Rp150/balasan. Token lama tenant
 terkonversi Rp1.000/token dan tidak hangus — bisa langsung membayar
 paket (Starter = 49 token lama) maupun kelebihan kuota.
+
+Checkout QRIS langganan sekali klik: tombol **Bayar QRIS** di kartu
+paket membuat QRIS berbingkai kop "Chika POS" (footer "System SaaS
+by MiraHub"), total persis + kode unik, berlaku 1x24 jam, halaman
+bayar publik `/bayar-langganan/[token]`, dan paket aktif otomatis
+sesudah webhook `payment.paid` terverifikasi HMAC (idempotent;
+kode unik bukan pendapatan). Riwayat order + kuitansi PDF tersedia
+di kartu paket. Bayar memakai saldo token tetap pilihan kedua.
+Checkout aktif bila env `PAYMENT_HUB_URL` + `PAYMENT_HUB_API_KEY` +
+`PAYMENT_HUB_WEBHOOK_SECRET` terisi di Vercel; bila belum, tombol
+menampilkan daftar env yang kurang.

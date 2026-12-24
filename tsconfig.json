@@ -26,7 +26,8 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",
@@ -49,6 +50,7 @@
     "src/components/dashboard/app-consultant-chat-dialog.tsx",
     "src/app/katalog/[slug]/catalog-client-page.tsx",
     "src/ai/flows/settings-recommendation.ts",
-    "src/lib/tour-steps.ts"
+    "src/lib/tour-steps.ts",
+    "functions"
   ]
 }

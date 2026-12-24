@@ -12,7 +12,9 @@
     "test:qris": "node --experimental-strip-types scripts/test-qris.mjs",
     "test:gopay": "node --experimental-strip-types scripts/test-gopay-mutation.mjs",
     "test:whatsapp-gateway": "node --experimental-strip-types scripts/test-whatsapp-gateway.mjs",
-    "test:subscription-plans": "node --experimental-strip-types scripts/test-subscription-plans.mjs"
+    "test:subscription-plans": "node --experimental-strip-types scripts/test-subscription-plans.mjs",
+    "test:payment-hub": "node --experimental-strip-types scripts/test-payment-hub.mjs",
+    "test:subscription-checkout": "node --experimental-strip-types scripts/test-subscription-checkout.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",
@@ -66,6 +68,7 @@
     "next-themes": "^0.3.0",
     "openai": "^6.3.0",
     "papaparse": "^5.4.1",
+    "qrcode": "^1.5.4",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
     "react-day-picker": "^8.10.1",
@@ -81,6 +84,7 @@
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.13",
     "@types/papaparse": "^5.3.14",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.0.0",
     "eslint": "9.37.0",
     "eslint-config-next": "^16.5.3",
