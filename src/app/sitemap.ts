@@ -1,12 +1,14 @@
 import { MetadataRoute } from 'next';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
+import { siteUrl } from '@/lib/site-url';
 
 // This is a dynamic sitemap. It's generated on-demand when a search engine requests it.
 // It fetches all active store catalogs and creates a sitemap entry for each.
 // See: https://nextjs.org/docs/app/api-reference/file-conventions/sitemap
 
-// It's crucial to set the production domain in your environment variables.
-const URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://chika-pos.vercel.app';
+// Subdomain resmi fnb.era5758.biz.id; env lama vercel.app
+// (termasuk fallback lama chika-pos) dipetakan ke subdomain baru.
+const URL = siteUrl();
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Sitemap tidak boleh membuat build/deploy gagal ketika Firebase

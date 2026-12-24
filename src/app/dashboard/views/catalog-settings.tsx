@@ -26,6 +26,7 @@ import { decodeQrisImage } from '@/lib/qris-image';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
+import { siteUrl } from '@/lib/site-url';
 
 const features = [
   "Tampilan menu modern & profesional yang bisa diakses dari mana saja.",
@@ -251,8 +252,10 @@ export default function CatalogSettings() {
 
   const expiryDate = activeStore?.catalogSubscriptionExpiry ? new Date(activeStore.catalogSubscriptionExpiry) : null;
   const isSubscriptionActive = expiryDate ? expiryDate > new Date() : false;
-  const catalogUrl = typeof window !== 'undefined' && activeStore.catalogSlug 
-    ? `${window.location.origin}/katalog/${activeStore.catalogSlug}` 
+  // Tautan katalog yang dibagikan selalu subdomain resmi, walau
+  // dashboard dibuka dari domain vercel.app cadangan.
+  const catalogUrl = activeStore.catalogSlug
+    ? `${siteUrl()}/katalog/${activeStore.catalogSlug}`
     : '';
     
   const isTrialAvailable = !activeStore?.hasUsedCatalogTrial && feeSettings?.catalogTrialFee > 0;

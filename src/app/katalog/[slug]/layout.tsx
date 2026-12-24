@@ -44,9 +44,11 @@ export async function generateMetadata(
   return {
     title: title,
     description: description,
+    alternates: { canonical: `/katalog/${slug}` },
     openGraph: {
       title: title,
       description: description,
+      url: `/katalog/${slug}`,
       images: storeData.logoUrl ? [storeData.logoUrl] : [],
     },
   };

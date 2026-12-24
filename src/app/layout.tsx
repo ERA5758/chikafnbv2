@@ -6,8 +6,18 @@ import { AuthProvider } from '@/contexts/auth-context';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import PwaInstaller from '@/components/Pwa-installer';
+import { siteUrl } from '@/lib/site-url';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: 'Chika POS F&B',
+    title: 'Chika POS F&B — Kasir Kuliner',
+    description: 'Aplikasi kasir kuliner Chika POS F&B: pesanan, alur dapur, meja, dan pembayaran untuk usaha makanan dan minuman.',
+  },
   title: 'Chika POS F&B — Kasir Kuliner',
   description: 'Aplikasi kasir kuliner Chika POS F&B: pesanan, alur dapur, meja, dan pembayaran untuk usaha makanan dan minuman.',
   applicationName: 'Chika POS F&B',

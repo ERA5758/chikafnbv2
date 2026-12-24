@@ -29,9 +29,15 @@ Lihat `.env.example`. Minimal:
   bucket itu. Bukti top-up tersimpan privat dan hanya dibaca
   superadmin lewat URL bertanda tangan. Bucket juga wajib punya
   kebijakan CORS agar browser boleh PUT langsung: AllowedOrigins
-  `https://chikafnb.vercel.app`, AllowedMethods `PUT, GET`,
-  AllowedHeaders `content-type`. Tanpa CORS upload R2 gagal di
-  browser dan aplikasi jatuh kembali ke Firebase Storage.
+  `https://fnb.era5758.biz.id` dan `https://chikafnb.vercel.app`
+  (domain lama dipertahankan sebagai cadangan), AllowedMethods
+  `PUT, GET`, AllowedHeaders `content-type`. Tanpa CORS upload R2
+  gagal di browser dan aplikasi jatuh kembali ke Firebase Storage.
+- Domain resmi aplikasi: `https://fnb.era5758.biz.id`.
+  `NEXT_PUBLIC_BASE_URL` produksi isi nilai itu; nilai lama
+  `https://chikafnb.vercel.app` dipetakan kode ke subdomain baru
+  dan domain lama tetap aktif (webhook masuk diterima di keduanya,
+  tanpa redirect paksa).
 
 ## Langkah deploy (Firebase)
 

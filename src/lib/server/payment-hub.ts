@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { siteUrl } from '../site-url.ts';
 
 // Klien payment hub pusat platform untuk top-up token F&B + checkout
 // langganan F&B. Aktif hanya bila PAYMENT_HUB_URL +
@@ -39,9 +40,12 @@ export interface HubInvoice {
 
 export function hubCallbackUrl(
   env: Record<string, string | undefined> = process.env,
-): string | undefined {
-  const base = String(env.NEXT_PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
-  return base ? `${base}/api/payment-hub/webhook` : undefined;
+): string {
+  // Callback invoice baru selalu ke subdomain resmi (env lama
+  // vercel.app dipetakan). Webhook masuk tetap diterima di domain
+  // lama maupun baru: route-nya tidak memeriksa host, jadi invoice
+  // lama ber-callback domain lama tidak putus.
+  return `${siteUrl(env)}/api/payment-hub/webhook`;
 }
 
 async function hubFetch(
@@ -73,7 +77,7 @@ export async function createHubInvoice(
     description: string;
     /** Default 7 hari (top-up); checkout langganan memakai 1x24 jam. */
     expiresInMinutes?: number;
-    /** Default dari NEXT_PUBLIC_BASE_URL; checkout meneruskan origin request. */
+    /** Default subdomain resmi via siteUrl(); checkout meneruskan origin request yang dinormalisasi. */
     callbackUrl?: string;
   },
 ): Promise<HubInvoice> {

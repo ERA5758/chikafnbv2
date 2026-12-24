@@ -27,7 +27,17 @@ assert.equal(
   hubCallbackUrl({ NEXT_PUBLIC_BASE_URL: 'https://retail.example/' }),
   'https://retail.example/api/payment-hub/webhook',
 );
-assert.equal(hubCallbackUrl({}), undefined);
+// Env lama vercel.app dipetakan ke subdomain resmi; env kosong di
+// produksi -> subdomain resmi, dev lokal -> localhost:9002.
+assert.equal(
+  hubCallbackUrl({ NODE_ENV: 'production', NEXT_PUBLIC_BASE_URL: 'https://chikafnb.vercel.app/' }),
+  'https://fnb.era5758.biz.id/api/payment-hub/webhook',
+);
+assert.equal(
+  hubCallbackUrl({ NODE_ENV: 'production' }),
+  'https://fnb.era5758.biz.id/api/payment-hub/webhook',
+);
+assert.equal(hubCallbackUrl({}), 'http://localhost:9002/api/payment-hub/webhook');
 
 // Tanda tangan webhook HMAC atas body mentah.
 const body = JSON.stringify({ event: 'payment.paid', invoice_id: 'inv_1', amount_payable: 53123 });

@@ -11,6 +11,7 @@ import {
   verifySubscriptionPayToken,
 } from '@/lib/subscription-checkout';
 import { planById, type BillingCycle, type SubscriptionPlanId } from '@/lib/subscription-plans';
+import { normalizeSiteUrl, siteUrl } from '@/lib/site-url';
 import {
   createHubInvoice,
   getHubInvoice,
@@ -90,7 +91,9 @@ export function orderDetailLabel(order: Pick<SubscriptionOrder, 'planId' | 'bill
 
 /** Bentuk order yang aman keluar ke tenant/publik (tanpa merchant hub). */
 export function publicSubscriptionOrder(order: SubscriptionOrder, origin = '') {
-  const base = (origin || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  // Origin domain lama dipetakan ke subdomain resmi; tanpa origin
+  // pakai base URL resmi (produksi) / localhost (dev).
+  const base = normalizeSiteUrl(origin) || siteUrl();
   const material = payTokenMaterial();
   const token =
     order.status === 'pending' && material
@@ -219,7 +222,7 @@ export async function createSubscriptionCheckout(
       amount: validated.amount,
       description: `${orderDetailLabel(order)} — ${input.storeName}`.slice(0, 200),
       expiresInMinutes: CHECKOUT_TTL_MINUTES,
-      callbackUrl: `${input.origin.replace(/\/+$/, '')}/api/payment-hub/webhook`,
+      callbackUrl: `${normalizeSiteUrl(input.origin) || siteUrl()}/api/payment-hub/webhook`,
     });
   } catch (e) {
     await ref.update({ status: 'failed', updatedAtMs: Date.now() }).catch(() => {});

@@ -7,6 +7,9 @@ fitur AI untuk operasional dan pemasaran.
 Dokumentasi fitur lengkap: [APP_DOCUMENTATION.md](APP_DOCUMENTATION.md).
 Brief panel superadmin platform: [SUPERADMIN_APP_BRIEF.md](SUPERADMIN_APP_BRIEF.md).
 
+Aplikasi live di domain resmi https://fnb.era5758.biz.id
+(domain vercel.app lama tetap aktif sebagai cadangan).
+
 ## Fitur utama
 
 - **Kasir & manajemen meja** — status meja real-time, pencarian produk,

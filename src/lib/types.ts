@@ -48,6 +48,7 @@ export type Store = {
   pradanaTokenBalance: number;
   adminUids: string[];
   status?: 'active' | 'inactive'; // diatur superadmin; nonaktif = tidak bisa login
+  storeType?: 'fnb' | 'retail'; // klasifikasi toko; kosong = tenant lama belum terklasifikasi
   createdAt: string;
   firstTransactionDate?: string | null;
   transactionCounter?: number;

@@ -14,7 +14,8 @@
     "test:whatsapp-gateway": "node --experimental-strip-types scripts/test-whatsapp-gateway.mjs",
     "test:subscription-plans": "node --experimental-strip-types scripts/test-subscription-plans.mjs",
     "test:payment-hub": "node --experimental-strip-types scripts/test-payment-hub.mjs",
-    "test:subscription-checkout": "node --experimental-strip-types scripts/test-subscription-checkout.mjs"
+    "test:subscription-checkout": "node --experimental-strip-types scripts/test-subscription-checkout.mjs",
+    "test:site-url": "node --experimental-strip-types scripts/test-site-url.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",
