@@ -257,7 +257,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
     }
   }
   
-  const topUpOptions = [50000, 100000, 200000, 500000];
+  const topUpOptions = [25000, 50000, 100000, 200000, 500000];
   const tokensFromAmount = amount && feeSettings ? amount / feeSettings.tokenValueRp : 0;
 
   return (
@@ -320,7 +320,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                        <QrisPaymentCode
                          qrisPayload={qrisRequest.qrisPayload || qrisSettings.payload}
                          amount={qrisRequest.totalAmount}
-                         storeName={qrisRequest.merchantName || qrisSettings.merchantName || 'Chika POS'}
+                         storeName={'Chika POS'}
                          reference={`TOPUP-${qrisRequest.uniqueCode}`}
                          size={220}
                        />
@@ -363,6 +363,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                   )}
                </div>
                )}
+              <p className="text-xs text-muted-foreground">Top up min Rp25.000. Saldo token bersama untuk kelebihan kuota: WhatsApp Rp20/pesan, balasan AI Rp150/balasan. Token lama terkonversi Rp1.000/token dan tidak hangus.</p>
               <div className="space-y-2">
                 <Label htmlFor="amount">Jumlah Top Up (Rp)</Label>
                 <Input
@@ -370,8 +371,8 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                   type="number"
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  min="50000"
-                  step="50000"
+                  min="25000"
+                  step="5000"
                   disabled={isLoading || Boolean(qrisRequest)}
                 />
                 <div className="flex flex-wrap gap-2 pt-2">
@@ -469,14 +470,14 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
         </Card>
         {process.env.NEXT_PUBLIC_MIRAPAY_WA_NUMBER ? (
           <p className="text-center text-sm text-muted-foreground">
-            Ada pertanyaan seputar transaksi MiraPay?{' '}
+            Ada pertanyaan seputar top up?{' '}
             <a
               className="font-medium text-primary underline"
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_MIRAPAY_WA_NUMBER}?text=${encodeURIComponent('Halo Mira Hub, saya mau bertanya seputar transaksi MiraPay.')}`}
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_MIRAPAY_WA_NUMBER}?text=${encodeURIComponent('Halo Admin, saya mau bertanya seputar top up Chika POS.')}`}
               target="_blank"
               rel="noreferrer"
             >
-              Chat Mira Hub di WhatsApp
+              Chat Admin di WhatsApp
             </a>
           </p>
         ) : null}

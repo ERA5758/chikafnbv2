@@ -5,14 +5,14 @@
   "scripts": {
     "dev": "next dev --turbopack -p 9002",
     "build": "next build",
-    "prebuild": "node scripts/generate-icons.mjs",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "deploy:firebase": "firebase deploy --only functions,hosting",
     "test:qris": "node --experimental-strip-types scripts/test-qris.mjs",
     "test:gopay": "node --experimental-strip-types scripts/test-gopay-mutation.mjs",
-    "test:whatsapp-gateway": "node --experimental-strip-types scripts/test-whatsapp-gateway.mjs"
+    "test:whatsapp-gateway": "node --experimental-strip-types scripts/test-whatsapp-gateway.mjs",
+    "test:subscription-plans": "node --experimental-strip-types scripts/test-subscription-plans.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",

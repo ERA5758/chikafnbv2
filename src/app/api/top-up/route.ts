@@ -38,6 +38,9 @@ export async function POST(req: NextRequest) {
         const { uid, name } = decodedToken;
         const { storeId, storeName, amount, tokensToAdd, uniqueCode, totalAmount, proofUrl, paymentMethod } = await req.json();
         const method = paymentMethod === 'qris' ? 'qris' : 'bank-transfer';
+        if (!Number.isFinite(Number(amount)) || Number(amount) < 25000) {
+            return NextResponse.json({ error: 'Top up minimal Rp25.000.' }, { status: 400 });
+        }
 
         // QRIS dibuat dulu sebelum bayar (bukti opsional, verifikasi
         // otomatis dari mutasi GoPay); transfer bank wajib bukti.
@@ -46,7 +49,7 @@ export async function POST(req: NextRequest) {
         }
 
 
-        // Jalur payment hub MiraPay (bila env terisi): invoice QRIS
+        // Jalur payment hub (bila env terisi): invoice QRIS
         // dibuat hub dengan nominal unik global, pelunasan lewat
         // webhook /api/payment-hub/webhook + polling status hub.
         // Env kosong = jalur lama di bawah persis seperti sebelumnya.
@@ -88,7 +91,7 @@ export async function POST(req: NextRequest) {
                     const { deviceId, adminGroup } = await getWhatsappSettings("platform");
                     if (deviceId && adminGroup) {
                         internalSendWhatsapp(deviceId, adminGroup,
-                            `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${hubInvoice.amount_payable.toLocaleString('id-ID')}* (+${Number(tokensToAdd).toLocaleString('id-ID')} Token)\nMetode: *QRIS (payment hub MiraPay)*\nStatus: *Pending*\n\nVerifikasi otomatis dari mutasi GoPay lewat payment hub.`,
+                            `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${hubInvoice.amount_payable.toLocaleString('id-ID')}* (+${Number(tokensToAdd).toLocaleString('id-ID')} Token)\nMetode: *QRIS*\nStatus: *Pending*\n\nVerifikasi otomatis dari mutasi GoPay lewat payment hub.`,
                             true);
                     }
                 } catch (whatsappError) {

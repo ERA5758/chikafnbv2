@@ -929,7 +929,7 @@ function SettingsForms({ settings, onSaved }: { settings: any; onSaved: () => vo
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
-              <Label>Device ID WhatsApp (MiraWA)</Label>
+              <Label>Device ID WhatsApp (gateway)</Label>
               <Input value={whatsapp.deviceId} onChange={(e) => setWhatsapp({ ...whatsapp, deviceId: e.target.value })} />
             </div>
             <div>
