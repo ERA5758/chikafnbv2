@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -18,7 +17,7 @@ export function ChikaChatButton() {
 
   return (
     <>
-      <div data-tour="chika-chat-button" className="fixed bottom-16 right-4 z-50 non-printable">
+      <div data-tour="chika-chat-button" className="fixed bottom-40 right-4 z-50 non-printable lg:bottom-16">
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="relative block h-14 w-14">
