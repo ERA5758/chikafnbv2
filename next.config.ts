@@ -4,6 +4,10 @@ import type {NextConfig} from 'next';
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
+    // Hemat kuota Vercel Image Optimization: gambar disajikan langsung
+    // dari sumbernya (R2/Storage), tanpa transformasi /_next/image.
+    // Upload sudah dibatasi maks 800px di src/lib/upload-image.ts.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',

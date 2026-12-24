@@ -30,7 +30,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { auth, db, storage } from '@/lib/firebase';
 import { addDoc, collection } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { uploadImageToR2 } from '@/lib/upload-image';
+import { uploadImageToR2, prepareImageForUpload } from '@/lib/upload-image';
 import Image from 'next/image';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -145,8 +145,10 @@ export function AddProductForm({ setDialogOpen, userRole, onProductAdded, active
                 finalImageUrl = await uploadImageToR2(imageFile, 'products');
             } catch (e) {
                 console.warn('Upload R2 gagal, memakai Firebase Storage:', e);
-                const imageRef = ref(storage, `products/${activeStore.id}/${safeFileName}`);
-                await uploadBytes(imageRef, imageFile);
+                const prepared = await prepareImageForUpload(imageFile, 'products');
+                const fallbackName = prepared.contentType === 'image/webp' ? safeFileName.replace(/\.[^.]+$/, '.webp') : safeFileName;
+                const imageRef = ref(storage, `products/${activeStore.id}/${fallbackName}`);
+                await uploadBytes(imageRef, prepared.blob, { contentType: prepared.contentType });
                 finalImageUrl = await getDownloadURL(imageRef);
             }
         } else {

@@ -5,7 +5,7 @@ import { getR2Config, presignR2Url, r2PublicUrl } from '@/lib/server/r2';
 
 // Upload gambar lewat server ke Cloudflare R2. Melewati server supaya
 // browser tidak perlu CORS ke bucket R2. Gambar sudah dikompres di
-// perangkat (WebP maks 1200px), jadi ukurannya kecil.
+// perangkat (WebP maks 800px; bukti top-up maks 1200px), jadi ukurannya kecil.
 // Body: file mentah. Header: x-upload-kind, Content-Type gambar.
 const KINDS = {
   products: { public: true },
