@@ -3,7 +3,7 @@ import type { Metadata, ResolvingMetadata } from 'next';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 
 type Props = {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 };
 
 async function getStoreData(slug: string) {
@@ -28,7 +28,7 @@ export async function generateMetadata(
   { params }: Props,
   parent: ResolvingMetadata
 ): Promise<Metadata> {
-  const slug = params.slug;
+  const { slug } = await params;
   const storeData = await getStoreData(slug);
 
   if (!storeData) {
