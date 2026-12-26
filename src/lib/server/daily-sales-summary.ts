@@ -10,12 +10,13 @@
 // dailySummaryEnabled=false tetap dihormati. Hanya toko F&B
 // (storeType kosong = toko lama F&B, pola yang sama dengan
 // provisioning/follow-up); toko produk lain diringkas aplikasinya
-// sendiri. Penanda bersama anti-dobel dengan Functions lama:
-// dokumen storeWhatsappSends idempoten yang sama dipakai sebagai
-// klaim peristiwa, dan functions/src dinetralkan (deploy functions
-// terpisah tetap perlu agar versi lama yang mungkin masih hidup
-// berhenti; selama belum ter-deploy, ringkasan lama dari nomor
-// pusat masih bisa terkirim di samping yang ini — lihat laporan).
+// sendiri. Idempoten per toko+tanggal+admin lewat klaim
+// storeWhatsappSends. Penjadwal Vercel Cron (00.01 WIB) sengaja
+// belum dipasang di vercel.json: function lama
+// sendDailySalesSummary masih hidup di project bersama dan
+// konfigurasi cron langsung aktif begitu ter-deploy, jadi
+// aktivasi menunggu function lama itu dihapus agar ringkasan
+// tidak dobel (urutan diatur terpisah).
 
 import type { Firestore } from 'firebase-admin/firestore';
 import { sendStoreWhatsapp } from './store-whatsapp.ts';

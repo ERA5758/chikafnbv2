@@ -5,6 +5,7 @@ import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
 import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
 import { createHubInvoice, paymentHubConfig } from '@/lib/server/payment-hub';
 import { sendStoreWhatsapp } from '@/lib/server/store-whatsapp';
+import { writeTopUpRequestWithHistory } from '@/lib/server/topup-history';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
     try {
@@ -92,7 +93,9 @@ export async function POST(req: NextRequest) {
                 hubInvoiceId: hubInvoice.invoice_id,
                 hubMerchantName: hubInvoice.merchant_name,
             };
-            await requestRef.set(hubRequestData);
+            // Root + riwayat subkoleksi toko atomik (pengganti
+            // sinkron Cloud Function onTopUpRequestCreate).
+            await writeTopUpRequestWithHistory(db, requestRef.id, hubRequestData);
             (async () => {
                 // Hanya grup admin platform (pengecualian nomor
                 // pusat); owner melihat status pengajuan + QRIS
@@ -152,9 +155,12 @@ export async function POST(req: NextRequest) {
             requestedAt: new Date().toISOString(),
         };
 
-        // Write to the root collection 'topUpRequests'
-        const requestRef = await db.collection('topUpRequests').add(newRequestData);
-        console.info(`Top-up request submitted to root collection for store ${storeId} by user ${uid}`);
+        // Root 'topUpRequests' + riwayat subkoleksi toko atomik
+        // (pengganti sinkron Cloud Function onTopUpRequestCreate;
+        // id sama, idempoten).
+        const requestRef = db.collection('topUpRequests').doc();
+        await writeTopUpRequestWithHistory(db, requestRef.id, newRequestData);
+        console.info(`Top-up request submitted for store ${storeId} by user ${uid}`);
 
         const successResponse = NextResponse.json({ success: true, requestId: requestRef.id });
 

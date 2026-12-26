@@ -1,4 +1,11 @@
 
+// USANG sejak 26 Des 2026 — jangan deploy (lihat
+// functions/README-USANG.md). Semua perilaku di sini sudah
+// pindah ke aplikasi utama Next.js tanpa Blaze: sinkron
+// riwayat/status top-up di src/lib/server/topup-history.ts +
+// topup-approval.ts, ringkasan harian di
+// /api/cron/daily-sales-summary, antrean pujasera tidak lagi
+// punya penulis/pembaca (order katalog lewat API langsung).
 'use server';
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";

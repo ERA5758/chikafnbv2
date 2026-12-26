@@ -4,6 +4,7 @@ import { pushToUser } from '@/lib/server/web-push';
 import { sendStoreWhatsapp } from '@/lib/server/store-whatsapp';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
 import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
+import { topUpHistoryRef } from '@/lib/server/topup-history';
 
 // Satu-satunya jalur approve/reject top-up, dipakai panel superadmin
 // dan verifikasi otomatis mutasi GoPay. Transaksional: status pending
@@ -12,10 +13,12 @@ import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
 // (klaim di qrisMutationClaims). Notifikasi WhatsApp hasil top-up
 // ke owner toko F&B dikirim di sini dari nomor WhatsApp toko
 // sendiri lewat MiraHub (26 Des 2026; sebelumnya Cloud Function
-// onTopUpRequestUpdate dari gateway nomor pusat — WA di functions
-// dinetralkan di kode repo, tinggal sinkron subkoleksi; deploy
-// functions terpisah tetap perlu agar versi lama yang mungkin
-// masih hidup berhenti mengirim pusat). Grup admin platform
+// onTopUpRequestUpdate dari gateway nomor pusat). Sinkron
+// riwayat toko juga sudah di aplikasi sendiri: pembuatan di
+// writeTopUpRequestWithHistory, status di transaksi ini —
+// Cloud Functions tidak lagi dibutuhkan (folder functions/
+// usang; function lama yang masih hidup di project bersama
+// dihapus terpisah agar kiriman pusatnya berhenti). Grup admin platform
 // tetap pengecualian nomor pusat. Belum terhubung/pairing =
 // tidak dikirim dari nomor pusat dan tidak potong kuota; hasil
 // top-up tetap terlihat di dashboard + Web Push. Idempoten per
@@ -89,7 +92,10 @@ export async function decideTopUp(
     tx.update(requestRef, update);
     // Lepas kunci nominal unik retail (tidak ada untuk F&B, aman).
     tx.delete(db.collection('topUpAmountLocks').doc(String(request.totalAmount)));
-    tx.set(storeRef.collection('topUpRequests').doc(requestId), { ...request, ...update }, { merge: true });
+    // Riwayat toko ikut diperbarui dalam transaksi yang sama
+    // (pengganti sinkron status onTopUpRequestUpdate; pembuatan
+    // pengajuan disinkronkan writeTopUpRequestWithHistory).
+    tx.set(topUpHistoryRef(db, request.storeId, requestId), { ...request, ...update }, { merge: true });
 
     if (decision === 'approve') {
       const tokens = Number(request.tokensToAdd) || 0;
