@@ -23,6 +23,20 @@ import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { ExternalLink, Loader } from 'lucide-react';
 
+interface LastWhatsappNotification {
+  kind: string;
+  status: string;
+  message: string;
+  atMs: number;
+}
+
+const WHATSAPP_KIND_LABEL: Record<string, string> = {
+  order_ready_notification: 'Pesanan siap',
+  topup_submitted: 'Pengajuan top-up',
+  topup_decided: 'Hasil top-up',
+  daily_sales_summary: 'Ringkasan harian',
+};
+
 interface Connection {
   connected: boolean;
   apiKeyMasked: string;
@@ -54,6 +68,8 @@ export function MirahubConnectionCard() {
   const { activeStore } = useAuth();
   const { toast } = useToast();
   const [conn, setConn] = React.useState<Connection | null>(null);
+  const [lastWa, setLastWa] =
+    React.useState<LastWhatsappNotification | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
@@ -85,6 +101,10 @@ export function MirahubConnectionCard() {
         throw new Error(json.error || 'Gagal memuat koneksi MiraHub.');
       }
       setConn(json.connection as Connection);
+      setLastWa(
+        (json.lastWhatsappNotification as LastWhatsappNotification | null)
+        ?? null,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memuat koneksi MiraHub.');
     } finally {
@@ -205,6 +225,22 @@ export function MirahubConnectionCard() {
             )}
             {!conn.connected && conn.provisioningMessage && (
               <p className="text-sm text-destructive">{conn.provisioningMessage}</p>
+            )}
+
+            {lastWa && (
+              <p
+                className={
+                  lastWa.status === 'sent' || lastWa.status === 'already_sent'
+                    ? 'text-sm text-muted-foreground'
+                    : 'text-sm text-destructive'
+                }
+              >
+                Notifikasi WhatsApp otomatis terakhir
+                {WHATSAPP_KIND_LABEL[lastWa.kind]
+                  ? ` (${WHATSAPP_KIND_LABEL[lastWa.kind]})`
+                  : ''}
+                : {lastWa.message} ({when(lastWa.atMs)})
+              </p>
             )}
 
             {conn.connected && (

@@ -4,6 +4,7 @@ import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
 import { getWhatsappSettings } from '@/lib/server/whatsapp-settings';
 import { sendWhatsappViaGateway } from '@/lib/server/whatsapp-gateway';
 import { createHubInvoice, paymentHubConfig } from '@/lib/server/payment-hub';
+import { sendStoreWhatsapp } from '@/lib/server/store-whatsapp';
 
 async function internalSendWhatsapp(deviceId: string, target: string, message: string, isGroup: boolean = false) {
     try {
@@ -11,18 +12,6 @@ async function internalSendWhatsapp(deviceId: string, target: string, message: s
     } catch (error) {
         console.error("Failed to send WhatsApp message:", error);
     }
-}
-
-function formatWhatsappNumber(nomor: string | number): string {
-    if (!nomor) return '';
-    let nomorStr = String(nomor).replace(/\D/g, '');
-    if (nomorStr.startsWith('0')) {
-        return '62' + nomorStr.substring(1);
-    }
-    if (nomorStr.startsWith('8')) {
-        return '62' + nomorStr;
-    }
-    return nomorStr;
 }
 
 export async function POST(req: NextRequest) {
@@ -48,6 +37,24 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Missing required top-up data.' }, { status: 400 });
         }
 
+
+        // Isolasi antar-toko: pengajuan (dan notifikasi dari
+        // nomor toko) hanya untuk toko milik pengaju sendiri.
+        const requesterDoc = await db.collection('users').doc(uid).get();
+        const requester = requesterDoc.exists ? requesterDoc.data() : null;
+        const isSuperadmin =
+            (decodedToken as Record<string, unknown>).role === 'superadmin'
+            || requester?.role === 'superadmin';
+        if (!isSuperadmin && requester?.storeId !== storeId) {
+            const storeDoc = await db.collection('stores').doc(String(storeId)).get();
+            const adminUids = storeDoc.exists ? storeDoc.data()?.adminUids : null;
+            if (!Array.isArray(adminUids) || !adminUids.includes(uid)) {
+                return NextResponse.json(
+                    { error: 'Anda tidak berhak mengajukan top-up untuk toko lain.' },
+                    { status: 403 },
+                );
+            }
+        }
 
         // Jalur payment hub (bila env terisi): invoice QRIS
         // dibuat hub dengan nominal unik global, pelunasan lewat
@@ -87,6 +94,9 @@ export async function POST(req: NextRequest) {
             };
             await requestRef.set(hubRequestData);
             (async () => {
+                // Hanya grup admin platform (pengecualian nomor
+                // pusat); owner melihat status pengajuan + QRIS
+                // di dashboard.
                 try {
                     const { deviceId, adminGroup } = await getWhatsappSettings("platform");
                     if (deviceId && adminGroup) {
@@ -148,31 +158,41 @@ export async function POST(req: NextRequest) {
 
         const successResponse = NextResponse.json({ success: true, requestId: requestRef.id });
 
-        // --- Handle WhatsApp notifications in the background ---
+        // --- Notifikasi WhatsApp di latar belakang ---
+        // Grup admin platform = pengecualian nomor pusat
+        // (penerima internal platform, bukan tenant). Konfirmasi
+        // ke owner pengaju dikirim dari nomor WhatsApp toko
+        // sendiri lewat MiraHub; belum terhubung/pairing = tidak
+        // dikirim dari nomor pusat, tidak potong kuota, status
+        // gagal tercatat, dan pengajuan tetap terlihat di
+        // dashboard/superadmin. Idempoten per pengajuan.
         (async () => {
             try {
                 const { deviceId, adminGroup } = await getWhatsappSettings("platform");
-                if (!deviceId) {
-                    console.warn("WhatsApp deviceId not configured. Skipping notifications.");
-                    return;
-                }
-                
-                // Notify platform admin
-                if (adminGroup) {
+                if (deviceId && adminGroup) {
                     const adminMessage = `*PENGAJUAN TOP UP BARU*\nToko: *${storeName}*\nAdmin: *${name}*\nJumlah: *Rp ${totalAmount.toLocaleString('id-ID')}* (+${tokensToAdd.toLocaleString('id-ID')} Token)\nMetode: *${method === 'qris' ? 'QRIS' : 'Transfer Bank'}*\nStatus: *Pending*\n\nMohon untuk segera diverifikasi melalui panel Superadmin.\n${proofUrl ? (String(proofUrl).startsWith('r2://') ? 'Bukti pembayaran: lihat di panel Superadmin.' : `Lihat bukti: ${proofUrl}`) : 'Verifikasi otomatis dari mutasi GoPay.'}`;
                     internalSendWhatsapp(deviceId, adminGroup, adminMessage, true);
                 }
-                
-                // Notify user
-                const userDoc = await db.collection('users').doc(uid).get();
-                const userWhatsapp = userDoc.data()?.whatsapp;
+            } catch (whatsappError) {
+                console.error("Error sending top-up admin notification:", whatsappError);
+            }
+            try {
+                const userWhatsapp = requester?.whatsapp;
                 if (userWhatsapp) {
                     const userMessage = `Halo *${name}*, pengajuan top up Pradana Token Anda untuk toko *${storeName}* sebesar *Rp ${totalAmount.toLocaleString('id-ID')}* telah berhasil kami terima dan sedang dalam proses verifikasi.`;
-                    const formattedPhone = formatWhatsappNumber(userWhatsapp);
-                    internalSendWhatsapp(deviceId, formattedPhone, userMessage);
+                    const wa = await sendStoreWhatsapp(db, {
+                        storeId,
+                        to: userWhatsapp,
+                        message: userMessage,
+                        kind: 'topup_submitted',
+                        eventId: requestRef.id,
+                    });
+                    if (!wa.sent) {
+                        console.info(`Notifikasi pengajuan top-up ke owner tidak terkirim (${wa.status}) untuk toko ${storeId}.`);
+                    }
                 }
             } catch (whatsappError) {
-                console.error("Error sending top-up notifications:", whatsappError);
+                console.error("Error sending top-up user notification:", whatsappError);
             }
         })();
 

@@ -1,6 +1,6 @@
 // Pemilihan base URL + pengiriman gateway WhatsApp (server saja).
 //
-// Gateway-nya MiraWA internal: default https://mirawa.up.railway.app.
+// Gateway internal platform: default https://mirawa.up.railway.app.
 // WHATSAPP_GATEWAY_URL boleh diisi untuk override (mis. domain
 // berubah); bila kosong, default MiraWA yang dipakai.
 //
@@ -31,7 +31,14 @@ export function resolveWhatsappGatewayBaseUrl(
 }
 
 /**
- * Kirim satu pesan WhatsApp lewat gateway (MiraWA).
+ * Gateway nomor pusat platform — HANYA untuk dua pengecualian
+ * yang penerimanya bukan tenant/pelanggan toko: (1) selamat
+ * datang owner yang baru mendaftar (belum punya nomor toko
+ * terhubung) dan (2) grup admin platform. Notifikasi berkaitan
+ * toko/pelanggan wajib lewat sendStoreWhatsapp (nomor toko via
+ * MiraHub).
+ *
+ * Kirim satu pesan WhatsApp lewat gateway internal.
  * Melempar Error dengan reason gateway bila gagal; pemanggil
  * menentukan apakah galat diteruskan atau hanya dicatat.
  */

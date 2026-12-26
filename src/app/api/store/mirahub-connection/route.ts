@@ -5,6 +5,7 @@ import {
   deleteHubConnection, ensureHubProvisioning, getHubConnection,
   publicProvisioningConnection, saveManualHubConnection,
 } from '@/lib/server/provisioning';
+import { getLastStoreWhatsappStatus } from '@/lib/server/store-whatsapp';
 
 // Koneksi MiraHub toko (admin toko). API key + webhook secret
 // disimpan terenkripsi di server dan TIDAK PERNAH dikembalikan ke
@@ -26,9 +27,16 @@ export async function GET(req: NextRequest) {
   const conn = result
     ? result.connection
     : await getHubConnection(auth.ctx.db, storeId).catch(() => null);
+  // Status notifikasi WhatsApp otomatis terakhir (pesanan siap,
+  // top-up, ringkasan harian dari nomor toko): gagal belum
+  // terhubung/pairing terlihat jelas di kartu ini, bukan diam.
+  const lastWhatsappNotification = await getLastStoreWhatsappStatus(
+    auth.ctx.db, storeId,
+  ).catch(() => null);
   return NextResponse.json({
     success: true,
     provisioningStatus: result?.status || 'failed',
+    lastWhatsappNotification,
     connection: publicProvisioningConnection(conn, {
       ownerEmail: result?.ownerEmail || '',
       provisioningMessage: result?.message || '',

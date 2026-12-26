@@ -96,6 +96,13 @@ export async function POST(req: NextRequest) {
       ownerEmail: email,
     }).catch(() => null);
 
+    // Pengecualian nomor pusat yang disengaja (audit 26 Des
+    // 2026): (1) selamat datang owner baru — toko baru dibuat,
+    // nomor WhatsApp toko belum terhubung/pairing di MiraHub
+    // sehingga belum bisa mengirim dari nomor toko; (2) grup
+    // admin platform — penerima internal platform. Notifikasi
+    // toko berikutnya dikirim dari nomor toko lewat MiraHub
+    // (sendStoreWhatsapp), bukan gateway pusat ini.
     (async () => {
         try {
             const { deviceId, adminGroup } = await getWhatsappSettings('platform');
