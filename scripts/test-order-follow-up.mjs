@@ -435,6 +435,7 @@ check('modal Follow Up tidak melebar di HP, tombol membungkus, tanpa Rp20', () =
   }
   assert.match(modal, /terhitung\s+kuota WhatsApp MiraHub/);
   assert.match(card, /needsReconsent/);
+  assert.doesNotMatch(card, /memotong 0,1 Pradana Token per aksi/);
 });
 
 console.log(`\n${passed} pemeriksaan lolos.`);

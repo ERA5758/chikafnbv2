@@ -93,7 +93,7 @@ export function FollowUpCerdasCard() {
       toast({
         title: next ? 'Follow Up Cerdas Diaktifkan' : 'Follow Up Cerdas Dimatikan',
         description: next
-          ? 'Teks AI dan Panggil Suara kini memotong 0,1 Pradana Token per aksi baru.'
+          ? 'Tarif gabungan 0,25 Pradana Token disetujui: teks AI 0,1 + Panggil Suara 0,15 per aksi baru, cache/putar ulang gratis.'
           : 'Teks AI dan Panggil Suara server berhenti; tidak ada potongan lagi.',
       });
       void load();
