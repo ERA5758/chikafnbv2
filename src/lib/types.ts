@@ -46,6 +46,9 @@ export type Store = {
   notificationSettings?: NotificationSettings;
   financialSettings?: FinancialSettings;
   pradanaTokenBalance: number;
+  // Persetujuan Follow Up Cerdas (0,1 token/aksi teks AI+suara);
+  // kosong/false = mati, hanya owner/admin via API Pengaturan.
+  followUpCerdasEnabled?: boolean;
   adminUids: string[];
   status?: 'active' | 'inactive'; // diatur superadmin; nonaktif = tidak bisa login
   storeType?: 'fnb' | 'retail'; // klasifikasi toko; kosong = tenant lama belum terklasifikasi

@@ -20,6 +20,9 @@ export const OrderReadyFollowUpInputSchema = z.object({
 export type OrderReadyFollowUpInput = z.infer<typeof OrderReadyFollowUpInputSchema>;
 
 export const OrderReadyFollowUpOutputSchema = z.object({
+  // true hanya pada pesan template cadangan getOrderReadyFollowUp
+  // (AI gagal): pemanggil tidak memotong token untuk fallback.
+  isFallback: z.boolean().optional(),
   followUpMessage: z
     .string()
     .describe(
@@ -32,7 +35,7 @@ const prompt = ai.definePrompt({
   name: 'orderReadyFollowUpPrompt',
   input: { schema: OrderReadyFollowUpInputSchema },
   output: { schema: OrderReadyFollowUpOutputSchema },
-  prompt: `Anda adalah Chika AI, asisten virtual yang ramah dan cerdas untuk kafe/restoran: {{activeStoreName}}..
+  prompt: `Anda adalah Chika AI, asisten virtual yang ramah dan cerdas untuk kafe/restoran: {{storeName}}.
 
 Tugas Anda adalah membuat pesan notifikasi WhatsApp yang terstruktur dan menarik untuk memberitahu pelanggan bahwa pesanan mereka sudah siap untuk diambil. Pesan harus dalam Bahasa Indonesia dan menggunakan format Markdown WhatsApp (misalnya, *teks tebal*).
 
@@ -107,6 +110,7 @@ Silakan segera diambil ya. Terima kasih!`;
 
     return {
       followUpMessage: fallbackMessage,
+      isFallback: true,
     };
   }
 }

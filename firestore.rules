@@ -218,9 +218,20 @@ service cloud.firestore {
           // isPosEnabled tenant hanya boleh diubah admin grup,
           // tenant tidak bisa mengaktifkan dirinya lagi.
           request.resource.data.get('isPosEnabled', true) ==
-            resource.data.get('isPosEnabled', true));
+            resource.data.get('isPosEnabled', true) &&
+          // Persetujuan Follow Up Cerdas (potongan 0,1 token/aksi)
+          // hanya diubah server lewat API admin toko, bukan klien.
+          request.resource.data.get('followUpCerdasEnabled', false) ==
+            resource.data.get('followUpCerdasEnabled', false));
 
       match /tokenAdjustments/{documentId} {
+        allow read: if isSuperAdmin() || isStoreMember(storeId);
+        allow write: if false;
+      }
+
+      // Catatan potongan idempoten Follow Up Cerdas: anggota toko
+      // boleh membaca, tulis hanya API server (Admin SDK).
+      match /followUpCharges/{documentId} {
         allow read: if isSuperAdmin() || isStoreMember(storeId);
         allow write: if false;
       }
@@ -427,6 +438,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /wa_signup_rate/{documentId} {
+      allow read, write: if false;
+    }
+
+    // Follow Up Pesanan Cerdas: catatan kirim WhatsApp idempoten
+    // + pemakaian agregat per toko — server-only (Admin SDK).
+    match /orderFollowUpSends/{documentId} {
+      allow read, write: if false;
+    }
+    match /followUpUsage/{documentId} {
       allow read, write: if false;
     }
 

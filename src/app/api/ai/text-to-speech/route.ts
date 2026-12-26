@@ -1,35 +1,167 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { textToSpeechFlow } from '@/ai/flows/text-to-speech';
-import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
+import {
+  loadFollowUpActorContext,
+  requireFollowUpAuth,
+} from '@/lib/server/follow-up-context';
+import {
+  chargeFollowUpAction,
+  checkFollowUpConsent,
+} from '@/lib/server/follow-up-billing';
+import {
+  checkFollowUpRateLimit,
+  recordFollowUpUsage,
+} from '@/lib/server/follow-up-usage';
+import { getCachedTtsAudio, synthesizeTtsAudio } from '@/lib/server/tts';
+import { buildOrderReadySpeechLines } from '@/lib/tts-voice';
+import { followUpChargeKey } from '@/lib/order-follow-up-core';
+
+// Panggil Suara: suara AI konsisten dari server (26 Des 2026) —
+// OpenAI gpt-4o-mini-tts voice coral speed 0,95, satu suara
+// perempuan Bahasa Indonesia hangat semua toko, jeda antar-
+// baris pantun/fakta, nama + nomor nota jelas di awal/akhir,
+// cache privat TTL 10 menit (putar ulang di klien tidak
+// memanggil server). Memotong 0,1 Pradana Token per suara yang
+// benar-benar dibuat, hanya sesudah owner/admin menyetujui
+// Follow Up Cerdas di Pengaturan (default mati: ditolak tanpa
+// potong). Cache hit tidak memotong; server gagal/key tidak
+// ada -> klien fallback TTS lokal perangkat dengan
+// pemberitahuan, tanpa potongan. Rate-limit 12/menit/pengguna,
+// pemakaian dicatat agregat per toko.
+// Tanpa konteks pesanan hanya sampel suara Pengaturan (teks
+// pendek, pengguna aktif, tetap rate-limit + tercatat, tanpa
+// potongan karena bukan aksi follow-up pelanggan).
 
 export async function POST(request: NextRequest) {
-  const { auth } = getFirebaseAdmin();
-  const authorization = request.headers.get('Authorization');
-  if (!authorization?.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Unauthorized: Missing or invalid token' }, { status: 401 });
+  const authResult = await requireFollowUpAuth(request);
+  if (!authResult.ok) {
+    return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   }
-  const idToken = authorization.split('Bearer ')[1];
+  const payload = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const storeId = typeof payload?.storeId === 'string' ? payload.storeId.trim() : '';
+  const transactionId =
+    typeof payload?.transactionId === 'string' ? payload.transactionId.trim() : '';
+  const message = typeof payload?.message === 'string' ? payload.message.trim() : '';
+  const sampleText = typeof payload?.text === 'string' ? payload.text.trim() : '';
+  const requestId = typeof payload?.requestId === 'string' ? payload.requestId : '';
+
+  const rate = checkFollowUpRateLimit('tts', authResult.uid);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Terlalu banyak permintaan suara. Coba lagi dalam ${rate.retryAfterSeconds} detik.` },
+      { status: 429 },
+    );
+  }
 
   try {
-    // Verify the user's token to ensure they are authenticated
-    await auth.verifyIdToken(idToken);
-    
-    const input: TextToSpeechInput = await request.json();
+    const { db } = getFirebaseAdmin();
 
-    const { text, gender } = input;
+    if (storeId && transactionId) {
+      if (!message || message.length > 1200) {
+        return NextResponse.json({ error: 'Teks panggilan tidak valid.' }, { status: 400 });
+      }
+      const loaded = await loadFollowUpActorContext(
+        db, authResult.uid, authResult.roleClaim, storeId, transactionId,
+      );
+      if (!loaded.ok) {
+        return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+      }
+      const { store, transaction, customerName } = loaded.ctx;
+      const speechText = buildOrderReadySpeechLines({
+        customerName,
+        receiptNumber: transaction.receiptNumber as number | string | undefined,
+        message,
+      }).join('\n');
 
-    if (!text) {
-      return NextResponse.json({ error: 'Missing required input parameter: text' }, { status: 400 });
+      // Cache hit: tidak buat ulang, tidak potong.
+      const cachedAudio = getCachedTtsAudio(speechText);
+      if (cachedAudio) {
+        await recordFollowUpUsage(db, storeId, 'ttsCacheHit', speechText.length);
+        return NextResponse.json({
+          audioDataUri: cachedAudio,
+          cacheHit: true,
+          chargedToken: 0,
+        });
+      }
+
+      // Aksi berbayar: persetujuan + saldo dicek sebelum sintesis.
+      const consent = checkFollowUpConsent(store);
+      if (!consent.ok) {
+        return NextResponse.json(
+          { error: consent.message, code: consent.code },
+          { status: consent.code === 'consent_off' ? 403 : 402 },
+        );
+      }
+
+      let synthesized: { audioDataUri: string; cacheHit: boolean };
+      try {
+        synthesized = await synthesizeTtsAudio(speechText);
+      } catch (error) {
+        // Provider/key gagal: tidak dipotong, klien fallback lokal.
+        console.error('Sintesis TTS server gagal:', error);
+        return NextResponse.json(
+          { error: 'Suara server tidak tersedia saat ini.', code: 'tts_unavailable' },
+          { status: 502 },
+        );
+      }
+      if (synthesized.cacheHit) {
+        await recordFollowUpUsage(db, storeId, 'ttsCacheHit', speechText.length);
+        return NextResponse.json({ ...synthesized, chargedToken: 0 });
+      }
+      const charge = await chargeFollowUpAction(db, {
+        storeId,
+        transactionId,
+        action: 'tts',
+        chargeKey: followUpChargeKey({
+          storeId, transactionId, action: 'tts', requestId,
+        }),
+        actorUid: authResult.uid,
+      });
+      if (!charge.ok) {
+        return NextResponse.json(
+          { error: charge.message, code: charge.code },
+          { status: charge.code === 'consent_off' ? 403 : 402 },
+        );
+      }
+      await recordFollowUpUsage(db, storeId, 'tts', speechText.length);
+      return NextResponse.json({
+        ...synthesized,
+        chargedToken: charge.charged ? charge.chargeToken : 0,
+        alreadyCharged: charge.alreadyCharged,
+        pradanaTokenBalance: charge.balanceAfter,
+      });
     }
 
-    const result = await textToSpeechFlow({ text, gender });
-    return NextResponse.json(result);
-
+    // Sampel suara Pengaturan: pengguna aktif saja, teks pendek.
+    if (!sampleText || sampleText.length > 200) {
+      return NextResponse.json({ error: 'Teks sampel tidak valid.' }, { status: 400 });
+    }
+    const userSnap = await db.collection('users').doc(authResult.uid).get();
+    const user = userSnap.exists ? userSnap.data() : null;
+    if (!user || user.status !== 'active') {
+      return NextResponse.json({ error: 'Akun tidak aktif.' }, { status: 403 });
+    }
+    try {
+      const { audioDataUri, cacheHit } = await synthesizeTtsAudio(sampleText);
+      await recordFollowUpUsage(
+        db,
+        String(user.storeId || ''),
+        cacheHit ? 'ttsCacheHit' : 'tts',
+        sampleText.length,
+      );
+      return NextResponse.json({ audioDataUri, cacheHit, chargedToken: 0 });
+    } catch (error) {
+      console.error('Sintesis sampel TTS gagal:', error);
+      return NextResponse.json(
+        { error: 'Suara server tidak tersedia saat ini.', code: 'tts_unavailable' },
+        { status: 502 },
+      );
+    }
   } catch (error) {
-    console.error('Error in textToSpeechFlow API route:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to convert text to speech';
-    const statusCode = (error as any)?.code === 'auth/id-token-expired' ? 401 : 500;
-    return NextResponse.json({ error: errorMessage }, { status: statusCode });
+    console.error('Error in text-to-speech API route:', error);
+    return NextResponse.json(
+      { error: 'Suara server tidak tersedia saat ini.' },
+      { status: 502 },
+    );
   }
 }

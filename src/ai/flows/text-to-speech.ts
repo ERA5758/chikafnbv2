@@ -1,63 +1,42 @@
 /**
- * @fileOverview A Text-to-Speech (TTS) AI agent using the official OpenAI SDK.
+ * @fileOverview Text-to-Speech Panggil Suara (26 Des 2026):
+ * satu suara perempuan Bahasa Indonesia hangat yang konsisten
+ * dari server — OpenAI gpt-4o-mini-tts voice coral speed 0,95
+ * (src/lib/server/tts.ts, cache privat TTL 10 menit). API key
+ * hanya env server OPENAI_API_KEY yang sudah ada.
  *
- * - convertTextToSpeech - A function that converts text into playable audio.
- * - TextToSpeechInput - The input type for the convertTextToSpeech function.
- * - TextToSpeechOutput - The return type for the convertTextToSpeech function.
+ * - convertTextToSpeech - Ubah teks menjadi audio yang bisa diputar.
+ * - TextToSpeechInput - Tipe input convertTextToSpeech.
+ * - TextToSpeechOutput - Tipe output convertTextToSpeech.
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import OpenAI from 'openai';
+import { synthesizeTtsAudio } from '@/lib/server/tts';
 
 export const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to convert to speech.'),
   gender: z
     .enum(['male', 'female'])
     .optional()
-    .describe('The preferred gender of the voice. Defaults to female.'),
+    .describe('Diabaikan: suara Panggil Suara konsisten perempuan (coral).'),
 });
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 export const TextToSpeechOutputSchema = z.object({
-  audioDataUri: z.string().describe('The generated audio as a WAV Data URI.'),
+  audioDataUri: z.string().describe('The generated audio as an MP3 Data URI.'),
+  cacheHit: z.boolean().optional(),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
-// This flow uses the official OpenAI Node.js SDK directly inside the Genkit flow
-// for maximum reliability.
 export const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeechFlow',
     inputSchema: TextToSpeechInputSchema,
     outputSchema: TextToSpeechOutputSchema,
   },
-  async ({ text, gender = 'female' }) => {
-    
-    if (!process.env.OPENAI_API_KEY) {
-        throw new Error("OPENAI_API_KEY environment variable not set.");
-    }
-
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-
-    const voice = gender === 'male' ? 'alloy' : 'nova';
-
-    const mp3 = await openai.audio.speech.create({
-      model: "tts-1",
-      voice: voice,
-      input: text,
-    });
-    
-    // The response is a Buffer containing the MP3 audio data.
-    const buffer = Buffer.from(await mp3.arrayBuffer());
-
-    // Convert the Buffer to a Base64 string and create a Data URI.
-    const audioDataUri = `data:audio/mpeg;base64,${buffer.toString('base64')}`;
-
-    return {
-      audioDataUri: audioDataUri,
-    };
+  async ({ text }) => {
+    const { audioDataUri, cacheHit } = await synthesizeTtsAudio(text);
+    return { audioDataUri, cacheHit };
   }
 );
 

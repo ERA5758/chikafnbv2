@@ -45,6 +45,7 @@ import { Switch } from '@/components/ui/switch';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { AIConfirmationDialog } from '@/components/dashboard/ai-confirmation-dialog';
 import { MirahubConnectionCard } from '@/components/dashboard/mirahub-connection-card';
+import { FollowUpCerdasCard } from '@/components/dashboard/follow-up-cerdas-card';
 
 interface TextToSpeechInput {
   text: string;
@@ -370,7 +371,7 @@ export default function Settings() {
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <Label>Gender Suara Panggilan</Label>
+                        <Label>Suara Panggilan (perempuan, konsisten)</Label>
                         {generalSettings ? (
                             <div className="flex items-center gap-2">
                                  <Select
@@ -440,6 +441,9 @@ export default function Settings() {
                     </Button>
                 </CardContent>
             </Card>
+        )}
+        {currentUser?.role === 'admin' && activeStore && (
+            <FollowUpCerdasCard />
         )}
         {currentUser?.role === 'admin' && activeStore && (
             <MirahubConnectionCard />
