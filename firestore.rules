@@ -417,6 +417,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Pendaftaran toko via chat WhatsApp (POST /api/wa-signup):
+    // catatan idempotensi, ikatan nomor WA ke trial, dan rate
+    // limit — server-only (Admin SDK), tidak pernah dibaca klien.
+    match /wa_signups/{documentId} {
+      allow read, write: if false;
+    }
+    match /wa_signup_wa/{documentId} {
+      allow read, write: if false;
+    }
+    match /wa_signup_rate/{documentId} {
+      allow read, write: if false;
+    }
+
     // Antrean order lama Paguyuban: server-only. Checkout kasir
     // per UMKM dan order katalog sekarang diproses API Next.js
     // (Admin SDK); klien tidak lagi menulis antrean ini.

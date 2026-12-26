@@ -16,7 +16,8 @@
     "test:payment-hub": "node --experimental-strip-types scripts/test-payment-hub.mjs",
     "test:subscription-checkout": "node --experimental-strip-types scripts/test-subscription-checkout.mjs",
     "test:site-url": "node --experimental-strip-types scripts/test-site-url.mjs",
-    "test:provisioning": "node --experimental-strip-types scripts/test-provisioning.mjs"
+    "test:provisioning": "node --experimental-strip-types scripts/test-provisioning.mjs",
+    "test:wa-signup": "node --experimental-strip-types scripts/test-wa-signup.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",
