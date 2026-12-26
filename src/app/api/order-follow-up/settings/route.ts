@@ -1,17 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreAdmin } from '@/lib/server/store-admin-auth';
-import { FOLLOW_UP_TOKEN_COST } from '@/lib/order-follow-up-core';
+import {
+  FOLLOW_UP_CONSENT_VERSION,
+  FOLLOW_UP_TEXT_TOKEN_COST,
+  FOLLOW_UP_TOKEN_COST_TOTAL,
+  FOLLOW_UP_TTS_TOKEN_COST,
+  isFollowUpConsentCurrent,
+} from '@/lib/order-follow-up-core';
 
 // Persetujuan "Follow Up Cerdas" toko (26 Des 2026): hanya
 // owner/admin toko (atau superadmin) yang bisa menyetujui /
 // mematikan, lewat kartu Follow Up Cerdas di Pengaturan.
 // Default MATI untuk toko lama (field belum ada): selama mati
 // teks AI + Panggil Suara server tidak jalan dan tidak ada
-// potongan diam-diam. Sesudah disetujui, tiap aksi yang
-// benar-benar dibuat memotong 0,1 Pradana Token; Kirim
-// WhatsApp terhitung kuota WA MiraHub (kelebihan Rp20/pesan).
-// Field ditulis server (Admin SDK) agar kasir tidak bisa
-// menyalakan/mematikan persetujuan dari klien.
+// potongan diam-diam. Tarif gabungan 0,25 Pradana Token
+// (teks AI 0,1 + Panggil Suara 0,15, cache/putar ulang
+// gratis); Kirim WhatsApp terhitung kuota WhatsApp MiraHub
+// (rincian kuota/harga internal tidak ditampilkan ke tenant).
+// Persetujuan tarif lama (enabled true tanpa
+// followUpCerdasConsentVersion = versi sekarang) TIDAK
+// berlaku: GET melaporkan enabled false + needsReconsent
+// true, dan owner/admin menyalakan lagi di Pengaturan untuk
+// menyetujui ulang tarif baru (PUT enabled true menulis
+// versi sekarang). Field ditulis server (Admin SDK) agar
+// kasir tidak bisa menyalakan/mematikan persetujuan dari klien.
 
 export async function GET(req: NextRequest) {
   const storeId = new URL(req.url).searchParams.get('storeId') || '';
@@ -41,10 +53,19 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error('Gagal membaca riwayat potongan follow up:', error);
   }
+  const consentCurrent = isFollowUpConsentCurrent(store);
   return NextResponse.json({
     success: true,
-    enabled: store.followUpCerdasEnabled === true,
-    tokenCostPerAction: FOLLOW_UP_TOKEN_COST,
+    // enabled = persetujuan tarif sekarang; persetujuan lama
+    // tampil mati + needsReconsent agar disetujui ulang.
+    enabled: consentCurrent,
+    needsReconsent: store.followUpCerdasEnabled === true && !consentCurrent,
+    consentVersion: FOLLOW_UP_CONSENT_VERSION,
+    tokenCosts: {
+      text: FOLLOW_UP_TEXT_TOKEN_COST,
+      tts: FOLLOW_UP_TTS_TOKEN_COST,
+      total: FOLLOW_UP_TOKEN_COST_TOTAL,
+    },
     pradanaTokenBalance:
       typeof store.pradanaTokenBalance === 'number' ? store.pradanaTokenBalance : 0,
     recentCharges,
@@ -62,8 +83,18 @@ export async function PUT(req: NextRequest) {
   const enabled = body.enabled;
   await auth.ctx.db.collection('stores').doc(storeId).update({
     followUpCerdasEnabled: enabled,
+    // Menyalakan = menyetujui tarif gabungan sekarang; tarif
+    // baru di masa depan menaikkan versi dan mewajibkan
+    // setuju ulang lagi. Mematikan tidak mengubah versi.
+    ...(enabled
+      ? { followUpCerdasConsentVersion: FOLLOW_UP_CONSENT_VERSION }
+      : {}),
     followUpCerdasConsentAtMs: Date.now(),
     followUpCerdasConsentByUid: auth.ctx.uid,
   });
-  return NextResponse.json({ success: true, enabled });
+  return NextResponse.json({
+    success: true,
+    enabled,
+    consentVersion: FOLLOW_UP_CONSENT_VERSION,
+  });
 }

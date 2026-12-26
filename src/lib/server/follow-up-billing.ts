@@ -1,18 +1,21 @@
 // Potongan Pradana Token Follow Up Cerdas (server saja,
 // 26 Des 2026).
 //
-// Keputusan pengguna: 0,1 Pradana Token per teks AI / Panggil
-// Suara server yang benar-benar dibuat (1 token = Rp1.000),
-// hanya sesudah owner/admin menyetujui "Follow Up Cerdas" di
-// Pengaturan toko (field stores/{id}.followUpCerdasEnabled,
-// default mati/tidak ada untuk toko lama). Cache teks per
+// Keputusan pengguna: tarif gabungan 0,25 Pradana Token —
+// teks AI 0,1 + Panggil Suara server 0,15 (1 token = Rp1.000)
+// per aksi yang benar-benar dibuat, hanya sesudah owner/admin
+// menyetujui "Follow Up Cerdas" tarif ini di Pengaturan toko
+// (field stores/{id}.followUpCerdasEnabled +
+// followUpCerdasConsentVersion = 2; default mati/tidak ada
+// untuk toko lama, dan persetujuan tarif lama tanpa versi 2
+// wajib setuju ulang sebelum aksi berbayar jalan). Cache teks per
 // transaksi, cache/putar ulang suara, dan fallback TTS lokal
 // tidak sampai ke sini sehingga tidak memotong.
 //
 // Satu transaksi Firestore: cek catatan potongan idempoten
 // stores/{id}/followUpCharges/{hash kunci} + persetujuan +
 // saldo, lalu kurangi saldo pradanaTokenBalance yang sudah ada
-// (tanpa saldo baru) tepat 0,1 dan tulis riwayat yang terlihat
+// (tanpa saldo baru) tepat tarif aksi itu dan tulis riwayat yang terlihat
 // tenant di stores/{id}/tokenAdjustments (rules: anggota toko
 // boleh membaca, hanya server menulis). Saldo tidak cukup =
 // ditolak utuh: tidak negatif, tanpa potongan sebagian.
@@ -22,11 +25,12 @@
 import { createHash } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
-  FOLLOW_UP_TOKEN_COST,
   decideFollowUpCharge,
+  followUpTokenCost,
+  type FollowUpAction,
 } from '../order-follow-up-core.ts';
 
-export type FollowUpChargeAction = 'text' | 'tts';
+export type FollowUpChargeAction = FollowUpAction;
 
 export type FollowUpChargeResult =
   | {
@@ -53,7 +57,8 @@ const ACTION_LABELS: Record<FollowUpChargeAction, string> = {
 };
 
 /**
- * Potong 0,1 token untuk satu aksi yang benar-benar dibuat.
+ * Potong tarif aksi itu (teks 0,1 / suara 0,15 token) untuk
+ * satu aksi yang benar-benar dibuat.
  * Panggil SESUDAH pembuatan berhasil (teks AI bukan fallback /
  * suara server bukan cache) agar kegagalan provider dan
  * fallback lokal tidak memotong; persetujuan + saldo dicek
@@ -93,17 +98,24 @@ export async function chargeFollowUpAction(
       : 0;
     if (chargeSnap.exists) {
       // Retry/klik dobel kunci yang sama: sudah dipotong sekali.
+      // Laporkan nominal yang dulu benar-benar dipotong.
+      const previous = chargeSnap.data() ?? {};
       return {
         ok: true as const,
         charged: false,
         alreadyCharged: true,
-        chargeToken: FOLLOW_UP_TOKEN_COST,
+        chargeToken:
+          typeof previous.amountToken === 'number'
+            ? previous.amountToken
+            : followUpTokenCost(params.action),
         balanceAfter: Math.round(balance * 100) / 100,
       };
     }
     const decision = decideFollowUpCharge({
       enabled: store.followUpCerdasEnabled,
+      consentVersion: store.followUpCerdasConsentVersion,
       balance,
+      action: params.action,
     });
     if (!decision.ok) {
       return { ok: false as const, code: decision.code, message: decision.message };
@@ -113,7 +125,7 @@ export async function chargeFollowUpAction(
     tx.update(storeRef, { pradanaTokenBalance: decision.balanceAfter });
     tx.set(chargeRef, {
       action: params.action,
-      amountToken: FOLLOW_UP_TOKEN_COST,
+      amountToken: decision.chargeToken,
       transactionId: params.transactionId,
       actorUid: params.actorUid,
       balanceBefore,
@@ -124,7 +136,7 @@ export async function chargeFollowUpAction(
     // Riwayat potongan terlihat tenant (subkoleksi yang sama
     // dengan penyesuaian token superadmin).
     tx.set(storeRef.collection('tokenAdjustments').doc(chargeRef.id), {
-      amount: -FOLLOW_UP_TOKEN_COST,
+      amount: -decision.chargeToken,
       reason: ACTION_LABELS[params.action],
       balanceBefore,
       balanceAfter: decision.balanceAfter,
@@ -136,7 +148,7 @@ export async function chargeFollowUpAction(
       ok: true as const,
       charged: true,
       alreadyCharged: false,
-      chargeToken: FOLLOW_UP_TOKEN_COST,
+      chargeToken: decision.chargeToken,
       balanceAfter: decision.balanceAfter,
     };
   });
@@ -147,12 +159,17 @@ export async function chargeFollowUpAction(
  * sebelum aksi berbayar dijalankan. Penegakan akhir tetap di
  * chargeFollowUpAction (transaksi).
  */
-export function checkFollowUpConsent(store: Record<string, unknown>):
+export function checkFollowUpConsent(
+  store: Record<string, unknown>,
+  action: FollowUpChargeAction,
+):
   | { ok: true }
   | { ok: false; code: 'consent_off' | 'insufficient_balance'; message: string } {
   const decision = decideFollowUpCharge({
     enabled: store.followUpCerdasEnabled,
+    consentVersion: store.followUpCerdasConsentVersion,
     balance: store.pradanaTokenBalance,
+    action,
   });
   if (decision.ok) return { ok: true };
   return { ok: false, code: decision.code, message: decision.message };

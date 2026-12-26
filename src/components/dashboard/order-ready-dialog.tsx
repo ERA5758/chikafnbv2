@@ -54,15 +54,22 @@ type WhatsappStatus = {
 //   teks yang benar-benar dibuat (cache tidak memotong lagi).
 // - Panggil Suara: suara AI konsisten dari server
 //   (gpt-4o-mini-tts voice coral speed 0,95, satu suara
-//   perempuan semua toko); memotong 0,1 token per suara yang
-//   benar-benar dibuat, cache/putar ulang tidak memotong. TTS
+//   perempuan semua toko); memotong 0,15 token per suara yang
+//   benar-benar dibuat (gabungan teks+suara 0,25), cache/putar
+//   ulang tidak memotong. TTS
 //   lokal perangkat voice Bahasa Indonesia perempuan terbaik
 //   hanya fallback bila server gagal, dengan pemberitahuan dan
 //   tanpa potongan.
 // - Persetujuan: teks AI + suara server hanya jalan sesudah
-//   owner/admin menyalakan Follow Up Cerdas di Pengaturan
-//   (default mati). Selama mati modal mengarahkan ke
-//   Pengaturan; wa.me manual tetap boleh.
+//   owner/admin menyalakan Follow Up Cerdas tarif gabungan
+//   0,25 di Pengaturan (default mati; persetujuan tarif lama
+//   wajib setuju ulang). Selama belum, modal mengarahkan ke
+//   Pengaturan; wa.me manual/teks standar/suara perangkat
+//   tetap gratis. Rincian kuota/harga internal WhatsApp tidak
+//   ditampilkan; cukup terhitung kuota WhatsApp MiraHub.
+// - Lebar modal: tidak melebihi layar HP (~360px), teks dan
+//   tombol panjang membungkus, tanpa scroll horizontal, isi
+//   scroll vertikal, judul + tombol tutup tetap terlihat.
 // - Kirim WhatsApp: server-side lewat MiraHub dari nomor
 //   WhatsApp toko yang terhubung (pairing); belum terhubung =
 //   status jelas + tautan MiraHub, tidak dikirim dari nomor
@@ -440,14 +447,14 @@ export function OrderReadyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-x-hidden p-4 sm:max-w-lg sm:p-6">
+        <DialogHeader className="min-w-0">
           <DialogTitle>Follow Up Pesanan Cerdas</DialogTitle>
           <DialogDescription>
             Panggil pelanggan atau kirim notifikasi WhatsApp dengan bantuan AI.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="min-w-0 space-y-4 py-4 [overflow-wrap:anywhere]">
 
           {error && (
              <Alert variant="destructive">
@@ -466,23 +473,23 @@ export function OrderReadyDialog({
              <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Follow Up Cerdas Belum Aktif / Saldo Kurang</AlertTitle>
-              <AlertDescription>
+              <AlertDescription className="break-words">
                 {billingError ||
-                  'Teks AI dan Panggil Suara server belum jalan karena owner/admin toko belum menyetujui di menu Pengaturan (kartu Follow Up Cerdas). Tidak ada token yang dipotong. wa.me manual, teks standar, dan suara perangkat tetap bisa dipakai gratis di bawah.'}
+                  'Teks AI dan Panggil Suara server belum jalan karena owner/admin toko belum menyetujui tarif gabungan 0,25 Pradana Token (teks AI 0,1 + Panggil Suara 0,15) di menu Pengaturan (kartu Follow Up Cerdas), atau persetujuan tarif lama perlu disetujui ulang. Tidak ada token yang dipotong. wa.me manual, teks standar, dan suara perangkat tetap bisa dipakai gratis di bawah.'}
               </AlertDescription>
             </Alert>
           )}
 
-          <p className="text-xs text-muted-foreground">
-            Tarif: teks AI dan Panggil Suara server 0,1 Pradana Token per aksi baru
-            (cache/putar ulang gratis). Kirim WhatsApp terhitung kuota WhatsApp MiraHub
-            toko, kelebihan Rp20/pesan.
+          <p className="break-words text-xs text-muted-foreground">
+            Tarif gabungan 0,25 Pradana Token: teks AI 0,1 + Panggil Suara 0,15
+            per aksi baru (cache/putar ulang gratis). Kirim WhatsApp terhitung
+            kuota WhatsApp MiraHub.
           </p>
 
           {generatedText ? (
             <Alert variant="default">
               <AlertTitle className="font-semibold">Teks Notifikasi</AlertTitle>
-              <AlertDescription className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap mt-2">
+              <AlertDescription className="prose prose-sm dark:prose-invert mt-2 max-w-none whitespace-pre-wrap break-words">
                 {generatedText}
               </AlertDescription>
             </Alert>
@@ -497,7 +504,7 @@ export function OrderReadyDialog({
 
           <Alert variant={waStatus && !waStatus.connected && !waStatus.alreadySent ? 'destructive' : 'default'}>
             <AlertTitle className="font-semibold">WhatsApp Follow Up</AlertTitle>
-            <AlertDescription className="mt-1 space-y-2">
+            <AlertDescription className="mt-1 min-w-0 space-y-2 break-words">
               <p>
                 {sendResult ||
                   waStatus?.message ||
@@ -505,7 +512,7 @@ export function OrderReadyDialog({
                   'Memeriksa koneksi WhatsApp pengirim…'}
               </p>
               {waStatus && !waStatus.connected && !waStatus.alreadySent && (
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" size="sm" asChild className="h-auto min-h-9 max-w-full whitespace-normal py-1.5">
                   <a href={MIRAHUB_URL} target="_blank" rel="noreferrer">
                     Buka MiraHub <ExternalLink className="ml-2 h-3 w-3" />
                   </a>
@@ -514,34 +521,34 @@ export function OrderReadyDialog({
             </AlertDescription>
           </Alert>
 
-          <div className="flex flex-col sm:flex-row gap-2 mt-4">
-            <Button onClick={() => generateAndCacheText(Boolean(generatedText))} disabled={isGeneratingText} className="w-full">
+          <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+            <Button onClick={() => generateAndCacheText(Boolean(generatedText))} disabled={isGeneratingText} className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug">
                 {isGeneratingText ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                 {generatedText ? 'Buat Ulang Teks AI (0,1 token)' : 'Follow Up AI (0,1 token)'}
             </Button>
-            <Button onClick={handleTextToSpeech} disabled={isSpeaking || !generatedText} className="w-full">
+            <Button onClick={handleTextToSpeech} disabled={isSpeaking || !generatedText} className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug">
               {isSpeaking ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-              {isSpeaking ? 'Membuat Suara…' : audioDataUri ? 'Putar Ulang Suara' : 'Panggil Suara (0,1 token)'}
+              {isSpeaking ? 'Membuat Suara…' : audioDataUri ? 'Putar Ulang Suara' : 'Panggil Suara (0,15 token)'}
             </Button>
             <Button
               onClick={handleSendWhatsApp}
               disabled={isSendingWhatsapp || !generatedText || Boolean(waBlockedReason)}
-              className="w-full"
+              className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug"
             >
               {isSendingWhatsapp ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
               Kirim WhatsApp{waBlockedReason ? ` (${waBlockedReason})` : ''}
             </Button>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={handleStandardText} className="w-full">
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button variant="outline" onClick={handleStandardText} className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug">
               Pakai Teks Standar (gratis)
             </Button>
             <Button
               variant="outline"
               onClick={handleLocalSpeech}
               disabled={isSpeaking || !generatedText}
-              className="w-full"
+              className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug"
             >
               <Volume2 className="mr-2 h-4 w-4" />
               Suara Perangkat (gratis)
@@ -552,21 +559,21 @@ export function OrderReadyDialog({
             variant="outline"
             onClick={handleManualWhatsApp}
             disabled={!manualPhone || !generatedText}
-            className="w-full"
+            className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug"
           >
             <Send className="mr-2 h-4 w-4" />
             Buka WhatsApp Manual (wa.me) — dari nomor di perangkat ini
           </Button>
 
           {!manualPhone && (
-            <p className="text-xs text-muted-foreground">
+            <p className="break-words text-xs text-muted-foreground">
               Nomor WhatsApp pelanggan tidak ada/tidak valid pada pesanan ini, jadi tombol
               WhatsApp mati. Gunakan Panggil Suara atau lengkapi nomor pelanggan dulu.
             </p>
           )}
 
           {audioDataUri && (
-              <audio ref={audioRef} src={audioDataUri} className="w-full mt-4" controls autoPlay/>
+              <audio ref={audioRef} src={audioDataUri} className="mt-4 w-full min-w-0" controls autoPlay/>
           )}
 
         </div>

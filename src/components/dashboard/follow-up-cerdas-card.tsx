@@ -11,7 +11,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader, Sparkles } from 'lucide-react';
+import { AlertCircle, Loader, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/auth-context';
@@ -22,10 +22,12 @@ import { useAuth } from '@/contexts/auth-context';
 // /api/order-follow-up/settings). Default MATI: selama mati
 // teks AI + Panggil Suara server tidak jalan dan tidak ada
 // potongan; wa.me manual/teks standar/suara perangkat tetap
-// gratis. Sesudah disetujui: teks AI dan Panggil Suara
-// memotong 0,1 Pradana Token per aksi yang benar-benar dibuat
-// (cache/putar ulang gratis), Kirim WhatsApp terhitung kuota
-// WA MiraHub toko (kelebihan Rp20/pesan).
+// gratis. Sesudah disetujui tarif gabungan 0,25 Pradana
+// Token: teks AI 0,1 + Panggil Suara 0,15 per aksi yang
+// benar-benar dibuat (cache/putar ulang gratis), Kirim
+// WhatsApp terhitung kuota WhatsApp MiraHub. Persetujuan
+// tarif lama tampil mati + pemberitahuan setuju ulang:
+// menyalakan lagi di sini = menyetujui tarif baru.
 
 type RecentCharge = {
   id: string;
@@ -39,6 +41,7 @@ export function FollowUpCerdasCard() {
   const { activeStore } = useAuth();
   const { toast } = useToast();
   const [enabled, setEnabled] = React.useState<boolean | null>(null);
+  const [needsReconsent, setNeedsReconsent] = React.useState(false);
   const [balance, setBalance] = React.useState<number | null>(null);
   const [recentCharges, setRecentCharges] = React.useState<RecentCharge[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -55,11 +58,13 @@ export function FollowUpCerdasCard() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Gagal membaca pengaturan.');
       setEnabled(body.enabled === true);
+      setNeedsReconsent(body.needsReconsent === true);
       setBalance(typeof body.pradanaTokenBalance === 'number' ? body.pradanaTokenBalance : 0);
       setRecentCharges(Array.isArray(body.recentCharges) ? body.recentCharges : []);
     } catch (error) {
       console.error('Gagal membaca persetujuan Follow Up Cerdas:', error);
       setEnabled(false);
+      setNeedsReconsent(false);
     }
   }, [activeStore]);
 
@@ -84,6 +89,7 @@ export function FollowUpCerdasCard() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Gagal menyimpan persetujuan.');
       setEnabled(body.enabled === true);
+      setNeedsReconsent(body.needsReconsent === true);
       toast({
         title: next ? 'Follow Up Cerdas Diaktifkan' : 'Follow Up Cerdas Dimatikan',
         description: next
@@ -120,12 +126,25 @@ export function FollowUpCerdasCard() {
               Aktifkan Follow Up Cerdas untuk toko ini
             </Label>
             <p className="text-xs text-muted-foreground">
-              Teks AI dan Panggil Suara memotong <strong>0,1 Pradana Token per aksi</strong>{' '}
-              yang benar-benar dibuat (setara Rp100; cache dan putar ulang gratis).
-              Kirim WhatsApp terhitung kuota WA MiraHub toko, kelebihan Rp20/pesan.
+              Tarif gabungan <strong>0,25 Pradana Token</strong>: teks AI{' '}
+              <strong>0,1</strong> + Panggil Suara <strong>0,15</strong> per aksi
+              yang benar-benar dibuat (cache dan putar ulang gratis).
+              Kirim WhatsApp terhitung kuota WhatsApp MiraHub.
               Selama mati, aksi berbayar tidak jalan dan tidak ada potongan;
-              wa.me manual tetap bisa dipakai.
+              wa.me manual, teks standar, dan suara perangkat tetap gratis.
             </p>
+            {needsReconsent && (
+              <p className="flex items-start gap-1.5 text-xs font-medium text-destructive">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Tarif Follow Up Cerdas berubah jadi gabungan 0,25 token
+                  (teks AI 0,1 + Panggil Suara 0,15). Persetujuan tarif lama
+                  tidak berlaku lagi — nyalakan lagi untuk menyetujui tarif
+                  baru. Selama belum disetujui ulang, teks AI dan Panggil
+                  Suara server tidak jalan dan tidak ada potongan.
+                </span>
+              </p>
+            )}
           </div>
           {enabled === null ? (
             <Skeleton className="h-6 w-11 shrink-0" />
@@ -145,7 +164,7 @@ export function FollowUpCerdasCard() {
           <p className="text-sm text-muted-foreground">
             Saldo Pradana Token toko:{' '}
             <span className="font-semibold text-foreground">
-              {balance.toLocaleString('id-ID', { maximumFractionDigits: 1 })} token
+              {balance.toLocaleString('id-ID', { maximumFractionDigits: 2 })} token
             </span>
           </p>
         )}
@@ -162,7 +181,7 @@ export function FollowUpCerdasCard() {
                       : ''}
                   </span>
                   <span className="shrink-0">
-                    {charge.amount.toLocaleString('id-ID', { maximumFractionDigits: 1 })} token
+                    {charge.amount.toLocaleString('id-ID', { maximumFractionDigits: 2 })} token
                   </span>
                 </li>
               ))}

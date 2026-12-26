@@ -1,16 +1,25 @@
 // Uji unit Follow Up Pesanan Cerdas Chika POS F&B (26 Des 2026):
 // normalisasi nomor, idempotensi kirim/potongan, pemetaan
-// status MiraHub (termasuk belum pairing), tarif 0,1 token +
-// persetujuan default mati, potongan transaksional tepat
-// sekali (cache/retry tidak potong lagi, saldo kurang ditolak
-// tanpa negatif), isolasi antar-toko, voice TTS lokal
+// status MiraHub (termasuk belum pairing), tarif gabungan
+// 0,25 token (teks 0,1 + suara 0,15) + persetujuan default
+// mati dan persetujuan tarif lama wajib setuju ulang,
+// potongan transaksional tepat sekali (cache/retry tidak
+// potong lagi, saldo kurang ditolak tanpa negatif), isolasi
+// antar-toko, lebar modal HP + tanpa detail harga internal
+// di permukaan tenant, voice TTS lokal
 // perempuan id-ID, cache suara server, dan rate-limit.
 // Tanpa data asli/Firebase sungguhan/jaringan; tidak mengirim
 // WhatsApp apa pun. Jalankan: npm run test:order-follow-up
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-  FOLLOW_UP_TOKEN_COST,
+  FOLLOW_UP_CONSENT_VERSION,
+  FOLLOW_UP_TEXT_TOKEN_COST,
+  FOLLOW_UP_TOKEN_COST_TOTAL,
+  FOLLOW_UP_TTS_TOKEN_COST,
   decideFollowUpCharge,
+  followUpTokenCost,
+  isFollowUpConsentCurrent,
   followUpChargeKey,
   followUpIdempotencyKey,
   followUpStatusMessage,
@@ -86,23 +95,57 @@ check('pemetaan status MiraHub dan pesan belum terhubung/pairing', () => {
   assert.match(followUpStatusMessage('no_phone'), /tidak ada/);
 });
 
-// --- Tarif 0,1 + persetujuan ---
-check('tarif 0,1 token dan keputusan potongan', () => {
-  assert.equal(FOLLOW_UP_TOKEN_COST, 0.1);
+// --- Tarif gabungan 0,25 + persetujuan versi ---
+check('tarif gabungan 0,25 (teks 0,1 + suara 0,15) dan keputusan potongan', () => {
+  assert.equal(FOLLOW_UP_TEXT_TOKEN_COST, 0.1);
+  assert.equal(FOLLOW_UP_TTS_TOKEN_COST, 0.15);
+  assert.equal(FOLLOW_UP_TOKEN_COST_TOTAL, 0.25);
+  assert.equal(followUpTokenCost('text') + followUpTokenCost('tts'), 0.25);
+  const v = FOLLOW_UP_CONSENT_VERSION;
   // Default mati (field tidak ada) menolak tanpa potong.
-  assert.deepEqual(decideFollowUpCharge({ enabled: undefined, balance: 10 }).ok, false);
-  assert.equal(decideFollowUpCharge({ enabled: false, balance: 10 }).code, 'consent_off');
-  // Saldo kurang dari 0,1 ditolak, tidak negatif/sebagian.
+  assert.equal(decideFollowUpCharge({ enabled: undefined, balance: 10 }).ok, false);
   assert.equal(
-    decideFollowUpCharge({ enabled: true, balance: 0.05 }).code,
+    decideFollowUpCharge({ enabled: false, consentVersion: v, balance: 10 }).code,
+    'consent_off',
+  );
+  // Persetujuan tarif lama (enabled, tanpa versi / versi lama)
+  // tidak bisa aksi berbayar sebelum setuju ulang.
+  assert.equal(decideFollowUpCharge({ enabled: true, balance: 10 }).code, 'consent_off');
+  assert.equal(
+    decideFollowUpCharge({ enabled: true, consentVersion: v - 1, balance: 10, action: 'tts' }).code,
+    'consent_off',
+  );
+  assert.equal(isFollowUpConsentCurrent({ followUpCerdasEnabled: true }), false);
+  assert.equal(
+    isFollowUpConsentCurrent({
+      followUpCerdasEnabled: true, followUpCerdasConsentVersion: v,
+    }),
+    true,
+  );
+  // Saldo kurang dari tarif aksi itu ditolak, tidak negatif/sebagian.
+  assert.equal(
+    decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 0.05 }).code,
     'insufficient_balance',
   );
-  assert.equal(decideFollowUpCharge({ enabled: true, balance: 0 }).ok, false);
-  // Tepat 0,1 cukup dan habis tepat nol; float dibulatkan persepuluh.
-  assert.deepEqual(decideFollowUpCharge({ enabled: true, balance: 0.1 }), {
-    ok: true, chargeToken: 0.1, balanceAfter: 0,
-  });
-  assert.equal(decideFollowUpCharge({ enabled: true, balance: 1.30000000004 }).balanceAfter, 1.2);
+  // Saldo 0,1 cukup teks tetapi tidak cukup suara 0,15.
+  assert.equal(
+    decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 0.1, action: 'tts' }).code,
+    'insufficient_balance',
+  );
+  assert.equal(decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 0 }).ok, false);
+  // Tepat tarif cukup dan habis tepat nol.
+  assert.deepEqual(
+    decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 0.1, action: 'text' }),
+    { ok: true, chargeToken: 0.1, balanceAfter: 0 },
+  );
+  assert.deepEqual(
+    decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 0.15, action: 'tts' }),
+    { ok: true, chargeToken: 0.15, balanceAfter: 0 },
+  );
+  assert.equal(
+    decideFollowUpCharge({ enabled: true, consentVersion: v, balance: 1.30000000004 }).balanceAfter,
+    1.2,
+  );
 });
 
 check('kunci potongan per klik: retry sama, klik baru beda', () => {
@@ -171,11 +214,32 @@ await checkAsync('default mati: potongan ditolak, saldo utuh, tanpa riwayat', as
   assert.equal([...db.docs.keys()].filter((k) => k.includes('tokenAdjustments')).length, 0);
 });
 
-await checkAsync('sesudah setuju: potong 0,1 tepat sekali, retry tidak potong lagi', async () => {
+await checkAsync('persetujuan tarif lama: ditolak tanpa potong sebelum setuju ulang', async () => {
+  const db = fakeDb({
+    'stores/toko1': {
+      name: 'Kedai', storeType: 'fnb',
+      pradanaTokenBalance: 5, followUpCerdasEnabled: true,
+    },
+  });
+  for (const action of ['text', 'tts']) {
+    const result = await chargeFollowUpAction(db, {
+      storeId: 'toko1', transactionId: 'tx1', action,
+      chargeKey: `k-lama-${action}`, actorUid: 'admin1',
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'consent_off');
+    assert.match(result.message, /Pengaturan/);
+  }
+  assert.equal(db.docs.get('stores/toko1').pradanaTokenBalance, 5);
+  assert.equal([...db.docs.keys()].filter((k) => k.includes('tokenAdjustments')).length, 0);
+});
+
+await checkAsync('sesudah setuju ulang: teks 0,1 + suara 0,15 = 0,25 tepat sekali', async () => {
   const db = fakeDb({
     'stores/toko1': {
       name: 'Kedai', storeType: 'fnb',
       pradanaTokenBalance: 1, followUpCerdasEnabled: true,
+      followUpCerdasConsentVersion: FOLLOW_UP_CONSENT_VERSION,
     },
   });
   const params = {
@@ -187,8 +251,11 @@ await checkAsync('sesudah setuju: potong 0,1 tepat sekali, retry tidak potong la
   };
   const first = await chargeFollowUpAction(db, params);
   assert.deepEqual(
-    { ok: first.ok, charged: first.charged, balanceAfter: first.balanceAfter },
-    { ok: true, charged: true, balanceAfter: 0.9 },
+    {
+      ok: first.ok, charged: first.charged,
+      chargeToken: first.chargeToken, balanceAfter: first.balanceAfter,
+    },
+    { ok: true, charged: true, chargeToken: 0.1, balanceAfter: 0.9 },
   );
   const retry = await chargeFollowUpAction(db, params);
   assert.equal(retry.ok, true);
@@ -201,7 +268,7 @@ await checkAsync('sesudah setuju: potong 0,1 tepat sekali, retry tidak potong la
   assert.equal(history.length, 1);
   assert.equal(history[0][1].amount, -0.1);
   assert.match(history[0][1].reason, /Follow Up Cerdas/);
-  // Klik baru (buat ulang) memotong lagi 0,1.
+  // Suara baru memotong 0,15; gabungan teks+suara tepat 0,25.
   const second = await chargeFollowUpAction(db, {
     ...params,
     action: 'tts',
@@ -209,14 +276,32 @@ await checkAsync('sesudah setuju: potong 0,1 tepat sekali, retry tidak potong la
       storeId: 'toko1', transactionId: 'tx1', action: 'tts', requestId: 'klik-2',
     }),
   });
-  assert.equal(second.balanceAfter, 0.8);
+  assert.equal(second.chargeToken, 0.15);
+  assert.equal(second.balanceAfter, 0.75);
+  // Retry suara kunci sama tidak potong lagi.
+  const secondRetry = await chargeFollowUpAction(db, {
+    ...params,
+    action: 'tts',
+    chargeKey: followUpChargeKey({
+      storeId: 'toko1', transactionId: 'tx1', action: 'tts', requestId: 'klik-2',
+    }),
+  });
+  assert.equal(secondRetry.alreadyCharged, true);
+  assert.equal(secondRetry.chargeToken, 0.15);
+  assert.equal(db.docs.get('stores/toko1').pradanaTokenBalance, 0.75);
+  const amounts = [...db.docs.entries()]
+    .filter(([k]) => k.includes('/tokenAdjustments/'))
+    .map(([, v]) => v.amount)
+    .sort((a, b) => a - b);
+  assert.deepEqual(amounts, [-0.15, -0.1]);
 });
 
-await checkAsync('saldo kurang: ditolak, saldo tidak negatif/berubah', async () => {
+await checkAsync('saldo kurang untuk suara 0,15: ditolak, saldo tidak negatif/berubah', async () => {
   const db = fakeDb({
     'stores/toko1': {
       name: 'Kedai', storeType: 'fnb',
-      pradanaTokenBalance: 0.05, followUpCerdasEnabled: true,
+      pradanaTokenBalance: 0.1, followUpCerdasEnabled: true,
+      followUpCerdasConsentVersion: FOLLOW_UP_CONSENT_VERSION,
     },
   });
   const result = await chargeFollowUpAction(db, {
@@ -225,7 +310,7 @@ await checkAsync('saldo kurang: ditolak, saldo tidak negatif/berubah', async () 
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, 'insufficient_balance');
-  assert.equal(db.docs.get('stores/toko1').pradanaTokenBalance, 0.05);
+  assert.equal(db.docs.get('stores/toko1').pradanaTokenBalance, 0.1);
 });
 
 await checkAsync('isolasi antar-toko: anggota toko lain ditolak, nomor dari server', async () => {
@@ -319,6 +404,37 @@ check('rate-limit 12 per menit per pengguna per aksi', () => {
   assert.equal(checkFollowUpRateLimit('text', 'pengguna-uji', now + 100).allowed, false);
   assert.equal(checkFollowUpRateLimit('tts', 'pengguna-uji', now + 100).allowed, true);
   assert.equal(checkFollowUpRateLimit('whatsapp', 'pengguna-uji', now + 100).allowed, true);
+});
+
+// --- Permukaan tenant: modal lebar HP + tanpa detail internal ---
+check('modal Follow Up tidak melebar di HP, tombol membungkus, tanpa Rp20', () => {
+  const dialog = readFileSync(
+    new URL('../src/components/ui/dialog.tsx', import.meta.url), 'utf8',
+  );
+  const modal = readFileSync(
+    new URL('../src/components/dashboard/order-ready-dialog.tsx', import.meta.url), 'utf8',
+  );
+  const card = readFileSync(
+    new URL('../src/components/dashboard/follow-up-cerdas-card.tsx', import.meta.url), 'utf8',
+  );
+  // Komponen bersama: lebar dibatasi viewport, anak min-w-0,
+  // tanpa scroll horizontal, scroll vertikal untuk isi panjang.
+  assert.match(dialog, /w-\[calc\(100vw-1\.5rem\)\]/);
+  assert.match(dialog, /\[&>\*\]:min-w-0/);
+  assert.match(dialog, /overflow-x-hidden overflow-y-auto/);
+  // Modal Follow Up: lebar HP kecil dibatasi, tombol panjang
+  // membungkus (whitespace-normal + h-auto + min-w-0).
+  assert.match(modal, /w-\[calc\(100vw-1rem\)\] max-w-\[calc\(100vw-1rem\)\]/);
+  assert.ok((modal.match(/whitespace-normal/g) || []).length >= 5);
+  assert.match(modal, /grid-cols-1/);
+  // Tarif gabungan tampil; detail kelebihan harga internal tidak.
+  for (const surface of [modal, card]) {
+    assert.match(surface, /0,25 Pradana Token/);
+    assert.match(surface, /0,15/);
+    assert.doesNotMatch(surface, /Rp20|kelebihan Rp/);
+  }
+  assert.match(modal, /terhitung\s+kuota WhatsApp MiraHub/);
+  assert.match(card, /needsReconsent/);
 });
 
 console.log(`\n${passed} pemeriksaan lolos.`);

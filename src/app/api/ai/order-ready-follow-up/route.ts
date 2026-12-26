@@ -17,9 +17,11 @@ import { followUpChargeKey } from '@/lib/order-follow-up-core';
 
 // Follow Up AI teks pantun/fakta (26 Des 2026): model OpenAI
 // gpt-4o lewat API key platform. Memotong 0,1 Pradana Token
-// per teks yang benar-benar dibuat, hanya sesudah owner/admin
-// menyetujui Follow Up Cerdas di Pengaturan (default mati:
-// ditolak tanpa potong, modal mengarahkan ke Pengaturan).
+// per teks yang benar-benar dibuat (tarif gabungan teks+suara
+// 0,25), hanya sesudah owner/admin menyetujui Follow Up Cerdas
+// tarif ini di Pengaturan (default mati / persetujuan tarif
+// lama: ditolak tanpa potong, modal mengarahkan ke Pengaturan
+// untuk setuju ulang).
 // Teks cache per transaksi (generatedFollowUpText) dikembalikan
 // tanpa potong lagi kecuali forceRegenerate. Pesan template
 // fallback saat AI gagal tidak dipotong. Wajib konteks
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Aksi berbayar: persetujuan + saldo dicek sebelum AI jalan.
-    const consent = checkFollowUpConsent(store);
+    const consent = checkFollowUpConsent(store, 'text');
     if (!consent.ok) {
       return NextResponse.json(
         { error: consent.message, code: consent.code },

@@ -219,10 +219,13 @@ service cloud.firestore {
           // tenant tidak bisa mengaktifkan dirinya lagi.
           request.resource.data.get('isPosEnabled', true) ==
             resource.data.get('isPosEnabled', true) &&
-          // Persetujuan Follow Up Cerdas (potongan 0,1 token/aksi)
+          // Persetujuan Follow Up Cerdas (tarif gabungan 0,25
+          // token: teks 0,1 + suara 0,15) + versi persetujuannya
           // hanya diubah server lewat API admin toko, bukan klien.
           request.resource.data.get('followUpCerdasEnabled', false) ==
-            resource.data.get('followUpCerdasEnabled', false));
+            resource.data.get('followUpCerdasEnabled', false) &&
+          request.resource.data.get('followUpCerdasConsentVersion', 0) ==
+            resource.data.get('followUpCerdasConsentVersion', 0));
 
       match /tokenAdjustments/{documentId} {
         allow read: if isSuperAdmin() || isStoreMember(storeId);

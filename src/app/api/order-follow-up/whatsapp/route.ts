@@ -17,6 +17,7 @@ import {
 import {
   MIRAHUB_SEND_WHATSAPP_URL,
   followUpIdempotencyKey,
+  isFollowUpConsentCurrent,
   followUpStatusMessage,
   mapMiraHubSendStatus,
   type FollowUpSendStatus,
@@ -32,9 +33,10 @@ import {
 // jadi pengirimnya nomor WhatsApp tenant toko yang terhubung
 // (pairing) di MiraHub. Nomor pelanggan diambil server dari
 // data transaksi/pelanggan toko, tidak dipercaya dari klien.
-// Kuota WhatsApp ditegakkan MiraHub mengikuti paket (kelebihan
-// Rp20/pesan); di sini kuota lokal TIDAK dipotong lagi agar
-// tidak dobel, pemakaian hanya dicatat agregat per toko.
+// Kuota WhatsApp ditegakkan MiraHub mengikuti paket; di sini
+// kuota lokal TIDAK dipotong lagi agar tidak dobel, pemakaian
+// hanya dicatat agregat per toko. Rincian kuota/harga internal
+// tidak ditampilkan ke tenant.
 //
 // Bila koneksi MiraHub toko belum ada/belum pairing, respons
 // status jelas + tautan dashboard MiraHub; tidak ada pengiriman
@@ -98,7 +100,9 @@ export async function GET(request: NextRequest) {
       connected,
       alreadySent,
       hasCustomerPhone: Boolean(customerPhone),
-      followUpCerdasEnabled: store.followUpCerdasEnabled === true,
+      // Persetujuan tarif sekarang saja; tarif lama = belum
+      // aktif di modal sampai disetujui ulang di Pengaturan.
+      followUpCerdasEnabled: isFollowUpConsentCurrent(store),
       pradanaTokenBalance:
         typeof store.pradanaTokenBalance === 'number' ? store.pradanaTokenBalance : 0,
       miraHubUrl: mirahubBaseUrl(),

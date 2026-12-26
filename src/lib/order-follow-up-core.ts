@@ -13,29 +13,72 @@
 // statusnya jelas di modal + tautan dashboard MiraHub, dan
 // operator hanya bisa membuka wa.me manual berlabel "dari nomor
 // di perangkat ini". Kuota WhatsApp ditegakkan MiraHub mengikuti
-// paket toko (kelebihan Rp20/pesan); tidak dipotong dobel lokal.
+// paket toko; tidak dipotong dobel lokal. Rincian kuota/harga
+// internal tidak ditampilkan ke tenant.
 //
-// Tarif (keputusan pengguna 26 Des 2026): teks AI dan Panggil
-// Suara server memotong 0,1 Pradana Token per aksi yang
-// benar-benar dibuat (1 token = Rp1.000, setara Rp100), hanya
-// sesudah owner/admin menyetujui "Follow Up Cerdas" di
-// Pengaturan toko. Default MATI untuk toko lama. Cache teks per
-// transaksi, cache/putar ulang suara, dan fallback TTS lokal
-// tidak memotong. Saldo tidak cukup = ditolak, tidak negatif,
-// tanpa potongan sebagian.
+// Tarif gabungan (keputusan pengguna 26 Des 2026): teks AI
+// 0,1 + Panggil Suara server 0,15 = 0,25 Pradana Token
+// (1 token = Rp1.000, setara Rp250) per pasangan aksi yang
+// benar-benar dibuat, hanya sesudah owner/admin menyetujui
+// "Follow Up Cerdas" tarif ini di Pengaturan toko. Default
+// MATI untuk toko lama. Persetujuan tarif lama (0,1 + 0,1,
+// tanpa versi / versi < 2) TIDAK berlaku untuk tarif baru:
+// owner/admin wajib menyetujui ulang di Pengaturan sebelum
+// aksi berbayar jalan lagi, dan selama belum setuju ulang
+// perilakunya sama seperti mati (wa.me manual/teks standar/
+// suara perangkat tetap gratis). Cache teks per transaksi,
+// cache/putar ulang suara, dan fallback TTS lokal tidak
+// memotong. Saldo tidak cukup untuk aksi itu = ditolak,
+// tidak negatif, tanpa potongan sebagian.
 
 export const MIRAHUB_URL = 'https://hub.era5758.biz.id';
 export const MIRAHUB_SEND_WHATSAPP_URL = `${MIRAHUB_URL}/api/integrations/send-whatsapp`;
 
-/** Potongan per aksi Follow Up Cerdas yang benar-benar dibuat. */
-export const FOLLOW_UP_TOKEN_COST = 0.1;
-/** 1 Pradana Token = Rp1.000, jadi 0,1 token setara Rp100. */
-export const FOLLOW_UP_TOKEN_COST_RP = 100;
+/** Versi persetujuan tarif gabungan 0,25 token (teks 0,1 + suara 0,15). */
+export const FOLLOW_UP_CONSENT_VERSION = 2;
+/** Potongan teks AI yang benar-benar dibuat. */
+export const FOLLOW_UP_TEXT_TOKEN_COST = 0.1;
+/** Potongan Panggil Suara server yang benar-benar dibuat. */
+export const FOLLOW_UP_TTS_TOKEN_COST = 0.15;
+/** Total teks + suara. */
+export const FOLLOW_UP_TOKEN_COST_TOTAL = 0.25;
+/** 1 Pradana Token = Rp1.000, jadi gabungan 0,25 token setara Rp250. */
+export const FOLLOW_UP_TOKEN_COST_TOTAL_RP = 250;
+
+export type FollowUpAction = 'text' | 'tts';
+
+export function followUpTokenCost(action: FollowUpAction): number {
+  return action === 'tts' ? FOLLOW_UP_TTS_TOKEN_COST : FOLLOW_UP_TEXT_TOKEN_COST;
+}
+
+/**
+ * Persetujuan berlaku hanya bila dinyalakan DAN versinya versi
+ * tarif sekarang. Toko yang menyetujui tarif lama (field versi
+ * belum ada / < 2) dianggap belum menyetujui tarif baru.
+ */
+export function isFollowUpConsentCurrent(store: {
+  followUpCerdasEnabled?: unknown;
+  followUpCerdasConsentVersion?: unknown;
+}): boolean {
+  return (
+    store.followUpCerdasEnabled === true &&
+    store.followUpCerdasConsentVersion === FOLLOW_UP_CONSENT_VERSION
+  );
+}
 
 export const FOLLOW_UP_CONSENT_OFF_MESSAGE =
-  'Follow Up Cerdas belum disetujui untuk toko ini. Owner/admin toko perlu menyalakannya dulu di Pengaturan (teks AI dan Panggil Suara memotong 0,1 Pradana Token per aksi). WhatsApp manual wa.me tetap bisa dipakai.';
+  'Follow Up Cerdas belum disetujui untuk tarif sekarang. Owner/admin toko perlu menyalakan/menyetujui ulang dulu di Pengaturan (teks AI 0,1 + Panggil Suara 0,15 = gabungan 0,25 Pradana Token, cache/putar ulang gratis). WhatsApp manual wa.me, teks standar, dan suara perangkat tetap bisa dipakai gratis.';
 export const FOLLOW_UP_INSUFFICIENT_MESSAGE =
-  'Saldo Pradana Token tidak cukup untuk Follow Up Cerdas (perlu 0,1 token per aksi). Top-up token dulu, lalu coba lagi.';
+  'Saldo Pradana Token tidak cukup untuk Follow Up Cerdas (teks AI 0,1 token, Panggil Suara 0,15 token). Top-up token dulu, lalu coba lagi.';
+
+export function followUpInsufficientMessage(action: FollowUpAction): string {
+  const cost = followUpTokenCost(action).toLocaleString('id-ID', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const label = action === 'tts' ? 'Panggil Suara' : 'teks AI';
+  return `Saldo Pradana Token tidak cukup untuk ${label} Follow Up Cerdas (perlu ${cost} token). Top-up token dulu, lalu coba lagi.`;
+}
 
 /**
  * Normalisasi nomor WhatsApp pelanggan ke format internasional
@@ -76,7 +119,7 @@ export function followUpIdempotencyKey(params: {
 export function followUpChargeKey(params: {
   storeId: string;
   transactionId: string;
-  action: 'text' | 'tts';
+  action: FollowUpAction;
   requestId?: string;
 }): string {
   const requestId = String(params.requestId || '').trim().slice(0, 80);
@@ -85,11 +128,11 @@ export function followUpChargeKey(params: {
     : `chika-fnb:${params.storeId}:${params.transactionId}:${params.action}`;
 }
 
-/** Saldo dalam satuan persepuluh token agar 0,1 tepat, bebas galat float. */
-export function balanceTenths(balance: unknown): number {
+/** Saldo dalam satuan perseratus token agar 0,1/0,15 tepat, bebas galat float. */
+export function balanceHundredths(balance: unknown): number {
   const value = typeof balance === 'number' ? balance : Number(balance);
   if (!Number.isFinite(value)) return 0;
-  return Math.round(value * 10);
+  return Math.round(value * 100);
 }
 
 export type FollowUpChargeDecision =
@@ -97,31 +140,40 @@ export type FollowUpChargeDecision =
   | { ok: false; code: 'consent_off' | 'insufficient_balance'; message: string };
 
 /**
- * Keputusan potongan 0,1 token: persetujuan mati menolak tanpa
- * potong, saldo < 0,1 menolak tanpa potong sebagian/negatif.
+ * Keputusan potongan per aksi (teks 0,1 / suara 0,15):
+ * persetujuan mati atau versi lama menolak tanpa potong (wajib
+ * setuju ulang tarif baru), saldo kurang dari tarif aksi itu
+ * menolak tanpa potong sebagian/negatif.
  */
 export function decideFollowUpCharge(params: {
   enabled: unknown;
+  consentVersion?: unknown;
   balance: unknown;
+  action?: FollowUpAction;
 }): FollowUpChargeDecision {
-  if (params.enabled !== true) {
+  const action = params.action ?? 'text';
+  const cost = followUpTokenCost(action);
+  if (
+    params.enabled !== true ||
+    params.consentVersion !== FOLLOW_UP_CONSENT_VERSION
+  ) {
     return { ok: false, code: 'consent_off', message: FOLLOW_UP_CONSENT_OFF_MESSAGE };
   }
   const balance = typeof params.balance === 'number'
     ? params.balance
     : Number(params.balance);
-  if (!Number.isFinite(balance) || balance < FOLLOW_UP_TOKEN_COST - 1e-9) {
+  if (!Number.isFinite(balance) || balance < cost - 1e-9) {
     return {
       ok: false,
       code: 'insufficient_balance',
-      message: FOLLOW_UP_INSUFFICIENT_MESSAGE,
+      message: followUpInsufficientMessage(action),
     };
   }
   return {
     ok: true,
-    chargeToken: FOLLOW_UP_TOKEN_COST,
-    // Perseratus agar saldo lama berpecahan 0,01 tetap tepat.
-    balanceAfter: Math.round((balance - FOLLOW_UP_TOKEN_COST) * 100) / 100,
+    chargeToken: cost,
+    // Perseratus agar saldo berpecahan 0,01/0,05 tetap tepat.
+    balanceAfter: Math.round((balance - cost) * 100) / 100,
   };
 }
 

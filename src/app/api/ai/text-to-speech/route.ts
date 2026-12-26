@@ -21,10 +21,12 @@ import { followUpChargeKey } from '@/lib/order-follow-up-core';
 // perempuan Bahasa Indonesia hangat semua toko, jeda antar-
 // baris pantun/fakta, nama + nomor nota jelas di awal/akhir,
 // cache privat TTL 10 menit (putar ulang di klien tidak
-// memanggil server). Memotong 0,1 Pradana Token per suara yang
-// benar-benar dibuat, hanya sesudah owner/admin menyetujui
-// Follow Up Cerdas di Pengaturan (default mati: ditolak tanpa
-// potong). Cache hit tidak memotong; server gagal/key tidak
+// memanggil server). Memotong 0,15 Pradana Token per suara yang
+// benar-benar dibuat (tarif gabungan teks+suara 0,25), hanya
+// sesudah owner/admin menyetujui Follow Up Cerdas tarif ini di
+// Pengaturan (default mati / persetujuan tarif lama: ditolak
+// tanpa potong, wajib setuju ulang). Cache hit tidak memotong;
+// server gagal/key tidak
 // ada -> klien fallback TTS lokal perangkat dengan
 // pemberitahuan, tanpa potongan. Rate-limit 12/menit/pengguna,
 // pemakaian dicatat agregat per toko.
@@ -85,7 +87,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Aksi berbayar: persetujuan + saldo dicek sebelum sintesis.
-      const consent = checkFollowUpConsent(store);
+      const consent = checkFollowUpConsent(store, 'tts');
       if (!consent.ok) {
         return NextResponse.json(
           { error: consent.message, code: consent.code },
