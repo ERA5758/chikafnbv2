@@ -123,7 +123,8 @@ check('peringatan uang/keamanan tetap singkat di layar', () => {
 check('dialog konfirmasi penting tidak dipindah', () => {
   const mirahub = read('src/components/dashboard/mirahub-connection-card.tsx');
   assert.ok(mirahub.includes('Putuskan koneksi MiraHub?'));
-  assert.ok(mirahub.includes('Pindah ke koneksi otomatis?'));
+  assert.ok(mirahub.includes('Hubungkan ulang MiraHub?'));
+  assert.ok(mirahub.includes('Hubungkan ulang MiraHub'));
   assert.ok(read('src/app/dashboard/views/pos.tsx').includes('Konfirmasi Transaksi'));
 });
 

@@ -24,7 +24,7 @@
 // dikembalikan ke klien — hanya status + 4 karakter terakhir API key.
 // Caveat: bila FIREBASE_PRIVATE_KEY dirotasi, secret tersimpan tidak
 // bisa didekripsi lagi dan admin memasang ulang koneksi manual /
-// menekan Hubungkan otomatis.
+// menekan Hubungkan ulang MiraHub.
 //
 // Env server (diisi pemilik platform di Vercel, jangan lewat chat):
 // - CHIKA_PROVISIONING_SECRET: secret bersama provisioning (nilai
@@ -603,8 +603,8 @@ export async function ensureHubProvisioning(
           : connection,
         ownerEmail: store.ownerEmail,
         message: 'Koneksi otomatis dibuat tetapi gagal disimpan. '
-          + 'Tekan Hubungkan otomatis / Sinkronkan sekarang untuk '
-          + 'mencoba lagi, atau pakai cara manual.',
+          + 'Tekan Hubungkan ulang MiraHub untuk mencoba lagi, '
+          + 'atau pakai cara manual.',
         syncPending: true,
       };
     }

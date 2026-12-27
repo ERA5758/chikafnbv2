@@ -72,7 +72,7 @@ export function storeWhatsappStatusMessage(status: StoreWhatsappStatus): string 
     case 'no_phone':
       return 'Nomor WhatsApp penerima tidak ada, notifikasi tidak dikirim.';
     case 'unauthorized':
-      return 'Kredensial koneksi MiraHub toko ditolak. Hubungkan ulang di MiraHub, lalu coba lagi.';
+      return 'Kredensial koneksi MiraHub toko ditolak. Tekan Hubungkan ulang MiraHub di Pengaturan, lalu coba lagi.';
     default:
       return 'Pengiriman WhatsApp gagal. Coba lagi, atau kirim manual lewat tombol wa.me.';
   }

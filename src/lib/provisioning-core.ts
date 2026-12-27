@@ -142,11 +142,78 @@ export const PROVISIONING_UNAVAILABLE_MESSAGE =
   'Provisioning otomatis belum aktif. Pakai cara manual di bawah: '
   + 'tempel API key + webhook secret dari dashboard MiraHub.';
 export const PROVISIONING_FAILED_MESSAGE =
-  'Provisioning otomatis gagal. Pakai cara manual di bawah, atau coba '
-  + 'lagi beberapa saat. Koneksi yang sudah ada tidak diubah.';
+  'Hubungkan ulang MiraHub gagal. Koneksi yang sudah ada tidak '
+  + 'diubah; coba lagi beberapa saat, atau pakai cara manual di bawah.';
 export const PROVISIONING_SYNC_PENDING_MESSAGE =
   'Sinkron kuota MiraHub tertunda. Koneksi lama tetap dipakai; '
-  + 'sinkron akan dicoba lagi otomatis.';
+  + 'tekan Hubungkan ulang MiraHub untuk mencoba lagi sekarang, '
+  + 'atau tunggu sinkron otomatis berikutnya.';
+
+/**
+ * Panduan tindakan dari status nyata koneksi + notifikasi WhatsApp
+ * terakhir, agar dua masalah yang sering tertukar dibedakan jelas:
+ * - Nomor WhatsApp keluar/logout (belum pairing): perbaikannya
+ *   pairing ulang di hub.era5758.biz.id; provisioning ulang TIDAK
+ *   memperbaiki pairing.
+ * - Koneksi MiraHub hilang/belum ada, kredensial ditolak, atau
+ *   sinkron tertunda: perbaikannya tombol Hubungkan ulang MiraHub
+ *   (provisioning ulang idempotent per toko, kuota mengikuti paket,
+ *   tanpa tempel API key manual).
+ */
+export type ReprovisionGuidanceKind =
+  | 'connection_missing'
+  | 'credentials_rejected'
+  | 'sync_pending'
+  | 'whatsapp_pairing'
+  | 'none';
+
+export interface ReprovisionGuidance {
+  kind: ReprovisionGuidanceKind;
+  action: 'provision' | 'pairing' | 'none';
+  message: string;
+}
+
+export function reprovisionGuidance(args: {
+  connected: boolean;
+  provisioningSyncPending?: boolean;
+  lastWhatsappStatus?: string | null;
+}): ReprovisionGuidance {
+  if (!args.connected) {
+    return {
+      kind: 'connection_missing',
+      action: 'provision',
+      message: 'Koneksi MiraHub toko belum ada atau hilang. '
+        + 'Tekan Hubungkan ulang MiraHub untuk menyambung lagi '
+        + 'mengikuti paket toko, tanpa tempel API key manual.',
+    };
+  }
+  if (args.provisioningSyncPending) {
+    return {
+      kind: 'sync_pending',
+      action: 'provision',
+      message: PROVISIONING_SYNC_PENDING_MESSAGE,
+    };
+  }
+  if (args.lastWhatsappStatus === 'unauthorized') {
+    return {
+      kind: 'credentials_rejected',
+      action: 'provision',
+      message: 'Kredensial koneksi MiraHub toko ditolak. '
+        + 'Tekan Hubungkan ulang MiraHub untuk membuat kredensial '
+        + 'baru yang tersimpan aman di server.',
+    };
+  }
+  if (args.lastWhatsappStatus === 'not_paired') {
+    return {
+      kind: 'whatsapp_pairing',
+      action: 'pairing',
+      message: 'Nomor WhatsApp toko belum pairing atau keluar '
+        + '(logout). Pairing ulang di hub.era5758.biz.id; '
+        + 'Hubungkan ulang MiraHub tidak memperbaiki pairing.',
+    };
+  }
+  return { kind: 'none', action: 'none', message: '' };
+}
 
 function validCredential(value: unknown): value is string {
   return typeof value === 'string' && value.length >= 16

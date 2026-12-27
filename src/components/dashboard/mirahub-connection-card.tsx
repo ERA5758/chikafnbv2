@@ -9,7 +9,13 @@
 // disimpan terenkripsi di server dan tidak pernah ditampilkan lagi.
 // Membuka kartu ini memicu provisioning/sinkron di server; koneksi
 // manual existing tidak pernah ditimpa tanpa tombol eksplisit
-// berperingatan di bawah.
+// berperingatan di bawah. Tombol "Hubungkan ulang MiraHub" selalu
+// tampil di kartu ini (belum terhubung / otomatis / manual) dan
+// memanggil provisioning ulang eksplisit yang sama: idempotent per
+// toko, kredensial dirotasi + disimpan server-side, kuota mengikuti
+// paket, tanpa tempel API key manual. Panduan status membedakan
+// nomor WhatsApp logout (pairing ulang di hub.era5758.biz.id) dari
+// koneksi MiraHub hilang/ditolak (provisioning ulang).
 
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { ExternalLink, Loader } from 'lucide-react';
 import { HelpTip } from '@/components/help/help-tip';
+import { reprovisionGuidance } from '@/lib/provisioning-core';
 
 interface LastWhatsappNotification {
   kind: string;
@@ -73,7 +80,9 @@ export function MirahubConnectionCard() {
     React.useState<LastWhatsappNotification | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
+  const [provisioning, setProvisioning] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [notice, setNotice] = React.useState('');
   const [form, setForm] = React.useState({ apiKey: '', webhookSecret: '' });
   const [confirmAction, setConfirmAction] = React.useState<
     'provision' | 'disconnect' | null
@@ -88,9 +97,9 @@ export function MirahubConnectionCard() {
     };
   }, []);
 
-  const load = React.useCallback(async () => {
+  const load = React.useCallback(async (silent = false) => {
     if (!storeId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
       const res = await fetch(
@@ -109,7 +118,7 @@ export function MirahubConnectionCard() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memuat koneksi MiraHub.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [headers, storeId]);
 
@@ -118,6 +127,7 @@ export function MirahubConnectionCard() {
   async function act(path: string, method: string, body?: unknown) {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       const res = await fetch(path, {
         method,
@@ -140,17 +150,26 @@ export function MirahubConnectionCard() {
   }
 
   async function provision() {
-    const json = await act(
-      '/api/store/mirahub-connection/provision', 'POST',
-      { storeId, confirm: true },
-    );
-    if (json) {
-      toast({
-        title: 'Koneksi MiraHub',
-        description: String(
-          json.message || 'Koneksi MiraHub otomatis terhubung mengikuti paket Chika POS.',
-        ),
-      });
+    if (provisioning) return;
+    setProvisioning(true);
+    try {
+      const json = await act(
+        '/api/store/mirahub-connection/provision', 'POST',
+        { storeId, confirm: true },
+      );
+      if (json) {
+        const message = String(
+          json.message
+          || 'Koneksi MiraHub terhubung ulang mengikuti paket Chika POS.',
+        );
+        setNotice(message);
+        toast({ title: 'Hubungkan ulang MiraHub', description: message });
+        // Muat ulang status nyata (termasuk notifikasi WhatsApp
+        // terakhir) tanpa mengosongkan kartu.
+        void load(true);
+      }
+    } finally {
+      setProvisioning(false);
     }
   }
 
@@ -182,6 +201,13 @@ export function MirahubConnectionCard() {
 
   const auto = Boolean(conn?.connected && conn.source === 'provisioning');
   const manual = Boolean(conn?.connected && conn.source !== 'provisioning');
+  const guidance = conn
+    ? reprovisionGuidance({
+      connected: conn.connected,
+      provisioningSyncPending: conn.provisioningSyncPending,
+      lastWhatsappStatus: lastWa?.status ?? null,
+    })
+    : null;
 
   return (
     <Card>
@@ -192,7 +218,14 @@ export function MirahubConnectionCard() {
         <CardDescription>MiraQRIS + WhatsApp AI CS, termasuk paket.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">{error}</p>
+        )}
+        {notice && (
+          <p aria-live="polite" className="text-sm text-emerald-600 dark:text-emerald-400">
+            {notice}
+          </p>
+        )}
         {loading && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader className="h-4 w-4 animate-spin" /> Memuat koneksi…
@@ -210,14 +243,27 @@ export function MirahubConnectionCard() {
               </strong>
             </p>
 
-            {conn.provisioningSyncPending && (
+            {guidance && guidance.kind !== 'none' && (
+              <div className="space-y-2">
+                <p className="text-sm text-destructive">{guidance.message}</p>
+                {guidance.action === 'pairing' && (
+                  <Button asChild variant="outline">
+                    <a href={conn.hubDashboardUrl} target="_blank" rel="noreferrer">
+                      Pairing ulang di MiraHub
+                      <ExternalLink className="ml-2 h-4 w-4" />
+                    </a>
+                  </Button>
+                )}
+              </div>
+            )}
+            {!conn.provisioningAvailable && (
               <p className="text-sm text-destructive">
-                {conn.provisioningSyncError
-                  || 'Sinkron kuota MiraHub tertunda. Koneksi lama tetap dipakai.'}{' '}
-                Tekan <strong>Sinkronkan sekarang</strong> untuk mencoba lagi.
+                {conn.provisioningMessage
+                  || 'Provisioning otomatis belum aktif. Pakai cara manual di bawah.'}
               </p>
             )}
-            {!conn.connected && conn.provisioningMessage && (
+            {!conn.connected && conn.provisioningAvailable
+              && conn.provisioningMessage && (
               <p className="text-sm text-destructive">{conn.provisioningMessage}</p>
             )}
 
@@ -274,45 +320,56 @@ export function MirahubConnectionCard() {
               </div>
             )}
 
-            {!conn.connected && conn.provisioningAvailable && (
+            {!conn.connected && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
                   Otomatis mengikuti paket. Email owner:{' '}
                   <strong>{conn.ownerEmail}</strong>.
                 </p>
-                <Button disabled={busy} onClick={() => void provision()}>
-                  {busy ? 'Menghubungkan…' : 'Hubungkan otomatis'}
+                <Button
+                  disabled={busy || !conn.provisioningAvailable}
+                  onClick={() => void provision()}
+                >
+                  {provisioning && (
+                    <Loader className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  {provisioning ? 'Menghubungkan ulang…' : 'Hubungkan ulang MiraHub'}
                 </Button>
               </div>
             )}
 
-            {manual && conn.provisioningAvailable && confirmAction !== 'provision' && (
+            {manual && confirmAction !== 'provision' && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Masih manual. Pindah ke otomatis?
+                  Masih manual. Hubungkan ulang agar otomatis mengikuti paket?
                 </p>
                 <Button
-                  variant="outline" disabled={busy}
+                  variant="outline"
+                  disabled={busy || !conn.provisioningAvailable}
                   onClick={() => setConfirmAction('provision')}
                 >
-                  Pindah ke koneksi otomatis
+                  Hubungkan ulang MiraHub
                 </Button>
               </div>
             )}
 
-            {confirmAction === 'provision' && (
+            {manual && confirmAction === 'provision' && (
               <div className="space-y-2 rounded-md border border-destructive/50 p-3">
                 <p className="text-sm">
-                  <strong>Pindah ke koneksi otomatis?</strong> Kredensial
+                  <strong>Hubungkan ulang MiraHub?</strong> Kredensial
                   manual yang sekarang dipakai akan berhenti berlaku dan
                   diganti koneksi otomatis mengikuti paket Chika POS.
+                  Tenant MiraHub toko yang sama dipakai lagi (tidak dobel).
                   Merchant QRIS + device WhatsApp perlu diatur ulang di
                   dashboard MiraHub dengan email owner {conn.ownerEmail}.
                   Riwayat transaksi toko tidak hilang.
                 </p>
                 <div className="flex gap-2">
                   <Button disabled={busy} onClick={() => void provision()}>
-                    {busy ? 'Memindahkan…' : 'Ya, pindah ke otomatis'}
+                    {provisioning && (
+                      <Loader className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {provisioning ? 'Menghubungkan ulang…' : 'Ya, hubungkan ulang'}
                   </Button>
                   <Button
                     variant="ghost" disabled={busy}
@@ -326,23 +383,29 @@ export function MirahubConnectionCard() {
 
             {auto && confirmAction !== 'provision' && (
               <Button
-                variant="outline" disabled={busy}
+                variant="outline"
+                disabled={busy || !conn.provisioningAvailable}
                 onClick={() => setConfirmAction('provision')}
               >
-                Sinkronkan sekarang
+                Hubungkan ulang MiraHub
               </Button>
             )}
             {auto && confirmAction === 'provision' && (
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-sm">
-                  <strong>Sinkronkan kuota sekarang?</strong> Sinkron
-                  membuat kredensial MiraHub baru yang langsung tersimpan
-                  terenkripsi; kredensial lama berhenti berlaku. Pairing
-                  WhatsApp + QRIS di MiraHub tidak berubah.
+                  <strong>Hubungkan ulang MiraHub?</strong> Tenant
+                  MiraHub toko yang sama dipakai lagi (tidak dobel) dan
+                  kuota disinkronkan mengikuti paket. Kredensial baru
+                  dibuat dan langsung tersimpan terenkripsi di server;
+                  kredensial lama berhenti berlaku. Pairing WhatsApp +
+                  QRIS di MiraHub tidak berubah.
                 </p>
                 <div className="flex gap-2">
                   <Button disabled={busy} onClick={() => void provision()}>
-                    {busy ? 'Menyinkronkan…' : 'Ya, sinkronkan'}
+                    {provisioning && (
+                      <Loader className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {provisioning ? 'Menghubungkan ulang…' : 'Ya, hubungkan ulang'}
                   </Button>
                   <Button
                     variant="ghost" disabled={busy}

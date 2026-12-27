@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import {
   PROVISIONING_WEBHOOK_URL, buildProvisioningPayload,
   parseProvisioningResponse, provisioningDecision, provisioningTarget,
-  quotaForPlan, validateManualConnectionInput,
+  quotaForPlan, reprovisionGuidance, validateManualConnectionInput,
 } from '../src/lib/provisioning-core.ts';
 import {
   decryptSecret, encryptSecret, ensureHubProvisioning,
@@ -405,6 +405,69 @@ check('provisioning: keputusan + permukaan publik bersih + pemicu terpasang', ()
   const settings = readFileSync(
     join(process.cwd(), 'src/app/dashboard/views/settings.tsx'), 'utf8');
   assert.ok(settings.includes('MirahubConnectionCard'));
+});
+
+check('hubungkan ulang: panduan membedakan pairing WA vs koneksi hilang', () => {
+  const missing = reprovisionGuidance({ connected: false });
+  assert.equal(missing.kind, 'connection_missing');
+  assert.equal(missing.action, 'provision');
+  assert.ok(missing.message.includes('Hubungkan ulang MiraHub'));
+  const pairing = reprovisionGuidance({
+    connected: true, lastWhatsappStatus: 'not_paired',
+  });
+  assert.equal(pairing.kind, 'whatsapp_pairing');
+  assert.equal(pairing.action, 'pairing');
+  assert.ok(pairing.message.includes('hub.era5758.biz.id'));
+  assert.ok(pairing.message.includes('tidak memperbaiki pairing'));
+  const rejected = reprovisionGuidance({
+    connected: true, lastWhatsappStatus: 'unauthorized',
+  });
+  assert.equal(rejected.kind, 'credentials_rejected');
+  assert.equal(rejected.action, 'provision');
+  const pending = reprovisionGuidance({
+    connected: true, provisioningSyncPending: true,
+    lastWhatsappStatus: 'not_paired',
+  });
+  assert.equal(pending.kind, 'sync_pending');
+  assert.equal(pending.action, 'provision');
+  assert.equal(reprovisionGuidance({
+    connected: true, lastWhatsappStatus: 'sent',
+  }).kind, 'none');
+  assert.equal(reprovisionGuidance({ connected: true }).kind, 'none');
+});
+
+check('hubungkan ulang: tombol di kartu koneksi + status jujur', () => {
+  const card = readFileSync(
+    join(process.cwd(), 'src/components/dashboard/mirahub-connection-card.tsx'),
+    'utf8');
+  // Tombol tampil di ketiga keadaan: belum terhubung, otomatis, manual.
+  assert.ok(card.includes('Hubungkan ulang MiraHub'));
+  assert.ok(card.includes('!conn.connected'));
+  assert.ok(card.includes('auto && confirmAction'));
+  assert.ok(card.includes('manual && confirmAction'));
+  // Memanggil provisioning ulang eksplisit yang sudah ada, tanpa
+  // tempel API key manual dan tanpa secret di klien.
+  assert.ok(card.includes("'/api/store/mirahub-connection/provision'"));
+  assert.ok(card.includes('{ storeId, confirm: true }'));
+  assert.ok(!card.includes('CHIKA_PROVISIONING_SECRET'));
+  // Loading + anti klik dobel + sukses/gagal jelas.
+  assert.ok(card.includes('Menghubungkan ulang…'));
+  assert.ok(card.includes('if (provisioning) return;'));
+  assert.ok(card.includes('aria-live="polite"'));
+  assert.ok(card.includes('role="alert"'));
+  // Konfirmasi rotasi + tenant tidak dobel + pairing tidak berubah.
+  assert.ok(card.includes('tidak dobel'));
+  assert.ok(card.includes('Pairing WhatsApp'));
+  // Panduan pairing vs provisioning ulang dari status nyata.
+  assert.ok(card.includes('reprovisionGuidance'));
+  assert.ok(card.includes('Pairing ulang di MiraHub'));
+  const route = readFileSync(
+    join(process.cwd(),
+      'src/app/api/store/mirahub-connection/provision/route.ts'),
+    'utf8');
+  assert.ok(route.includes('requireStoreAdmin'));
+  assert.ok(route.includes('explicit: true'));
+  assert.ok(route.includes('body.confirm !== true'));
 });
 
 console.log(`\n${passed} tes lolos.`);

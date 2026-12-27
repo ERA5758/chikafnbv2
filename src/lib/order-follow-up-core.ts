@@ -206,7 +206,7 @@ export function followUpStatusMessage(status: FollowUpSendStatus): string {
     case 'no_phone':
       return 'Nomor WhatsApp pelanggan tidak ada pada pesanan ini. Gunakan Panggil Suara, atau wa.me manual bila nomor diketahui.';
     case 'unauthorized':
-      return 'Kredensial koneksi MiraHub toko ditolak. Hubungkan ulang di MiraHub, lalu coba lagi.';
+      return 'Kredensial koneksi MiraHub toko ditolak. Tekan Hubungkan ulang MiraHub di Pengaturan, lalu coba lagi.';
     default:
       return 'Pengiriman WhatsApp gagal. Coba lagi, atau kirim manual lewat tombol wa.me di bawah.';
   }
