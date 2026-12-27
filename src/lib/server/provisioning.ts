@@ -27,8 +27,10 @@
 // menekan Hubungkan ulang MiraHub.
 //
 // Env server (diisi pemilik platform di Vercel, jangan lewat chat):
-// - CHIKA_PROVISIONING_SECRET: secret bersama provisioning (nilai
-//   sama dengan secret provisioning sisi MiraHub).
+// - MIRAHUB_PROVISIONING_SECRET: secret bersama provisioning (nilai
+//   sama dengan di server MiraHub). Nama lama
+//   CHIKA_PROVISIONING_SECRET tetap dibaca sebagai fallback bila
+//   nama baru kosong; jangan isi keduanya dengan nilai berbeda.
 // - MIRAHUB_BASE_URL: base URL MiraHub (default hub.era5758.biz.id).
 // Tanpa secret, provisioning otomatis nonaktif dan cara manual tetap
 // jalan dengan pesan jujur; registrasi toko tidak pernah gagal
@@ -64,8 +66,13 @@ export function mirahubBaseUrl(): string {
   return DEFAULT_MIRAHUB_BASE_URL;
 }
 
+export function provisioningSecret(): string {
+  return (process.env.MIRAHUB_PROVISIONING_SECRET || '').trim()
+    || (process.env.CHIKA_PROVISIONING_SECRET || '').trim();
+}
+
 export function provisioningConfigured(): boolean {
-  return Boolean((process.env.CHIKA_PROVISIONING_SECRET || '').trim());
+  return Boolean(provisioningSecret());
 }
 
 // --- Enkripsi secret tenant (AES-256-GCM) ---------------------------------
@@ -349,7 +356,7 @@ async function defaultDeps(ownerEmailHint?: string): Promise<ProvisioningDeps> {
   const { db } = getFirebaseAdmin();
   return {
     fetchFn: fetch,
-    secret: (process.env.CHIKA_PROVISIONING_SECRET || '').trim(),
+    secret: provisioningSecret(),
     baseUrl: mirahubBaseUrl(),
     loadStore: async (storeId) => {
       const snap = await db.collection('stores').doc(storeId).get();
