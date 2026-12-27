@@ -29,6 +29,7 @@ import { format } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
 import { auth } from '@/lib/firebase';
 import { useDashboard } from '@/contexts/dashboard-context';
+import { HelpTip } from '@/components/help/help-tip';
 
 type TopUpDialogProps = {
   setDialogOpen: (open: boolean) => void;
@@ -263,10 +264,10 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
   return (
     <DialogContent className="sm:max-w-4xl">
       <DialogHeader>
-        <DialogTitle className="font-headline tracking-wider">Top Up Pradana Token</DialogTitle>
-        <DialogDescription>
-          Ajukan penambahan saldo token untuk toko Anda. Saldo akan otomatis bertambah setelah pembayaran diverifikasi.
-        </DialogDescription>
+        <DialogTitle className="flex items-center gap-1 font-headline tracking-wider">
+          Top Up Pradana Token <HelpTip topic="topUp" />
+        </DialogTitle>
+        <DialogDescription>Saldo bertambah setelah pembayaran terverifikasi.</DialogDescription>
       </DialogHeader>
       <div className="grid md:grid-cols-2 gap-6 py-4">
         <Card>
@@ -282,13 +283,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                  <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
                    <p className="font-semibold">QRIS dinamis belum aktif</p>
                    <p className="text-muted-foreground">
-                     Payload QRIS MiraTrade belum disimpan. Buka{' '}
-                     <a href="/superadmin" className="font-medium text-primary underline">
-                       panel superadmin → Pengaturan → QRIS platform
-                     </a>
-                     , unggah gambar QRIS MiraTrade, isi Merchant ID GoPay, simpan,
-                     lalu login OTP GoPay Merchant. Setelah itu top-up otomatis
-                     memakai QRIS dan terverifikasi dari mutasi.
+                     Sementara pakai transfer bank di bawah.
                    </p>
                  </div>
                )}
@@ -326,7 +321,10 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                        />
                        <p className="mt-2 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
                          <Loader className="h-3 w-3 animate-spin" />
-                         Menunggu pembayaran... terdeteksi otomatis dari mutasi GoPay, tanpa unggah bukti.
+                         Menunggu pembayaran… terdeteksi otomatis.
+                       </p>
+                       <p className="mt-1 text-center text-xs font-medium text-amber-600 dark:text-amber-400">
+                         Bayar persis nominal, termasuk kode unik.
                        </p>
                      </>
                    )}
@@ -335,8 +333,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                  <div className="rounded-lg border p-4 text-center">
                    <QrCodeIcon className="mx-auto mb-2 h-10 w-10 text-primary" />
                    <p className="text-sm text-muted-foreground">
-                     Nominal unik dikunci dulu, lalu QR ditampilkan. Pembayaran terdeteksi
-                     otomatis dari mutasi GoPay dan saldo token langsung bertambah.
+                     QR tampil dengan nominal persis + kode unik.
                    </p>
                  </div>
                  )
@@ -363,7 +360,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                   )}
                </div>
                )}
-              <p className="text-xs text-muted-foreground">Top up min Rp25.000. Saldo token bersama untuk kelebihan kuota: WhatsApp Rp20/pesan, balasan AI Rp150/balasan. Token lama terkonversi Rp1.000/token dan tidak hangus.</p>
+              <p className="text-xs text-muted-foreground">Min Rp25.000 · WhatsApp Rp20/pesan · AI Rp150/balasan</p>
               <div className="space-y-2">
                 <Label htmlFor="amount">Jumlah Top Up (Rp)</Label>
                 <Input
@@ -445,7 +442,7 @@ export function TopUpDialog({ setDialogOpen }: TopUpDialogProps) {
                 <History />
                 Riwayat Top Up
             </CardTitle>
-             <CardDescription>Daftar 5 pengajuan top up terakhir Anda.</CardDescription>
+             <CardDescription>5 pengajuan terakhir.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>

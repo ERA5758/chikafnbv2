@@ -5,7 +5,6 @@ import * as React from 'react';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -30,6 +29,7 @@ import { AIConfirmationDialog } from '@/components/dashboard/ai-confirmation-dia
 import { MirahubConnectionCard } from '@/components/dashboard/mirahub-connection-card';
 import { FollowUpCerdasCard } from '@/components/dashboard/follow-up-cerdas-card';
 import { PasswordSecurityCard } from '@/components/dashboard/password-security-card';
+import { HelpTip } from '@/components/help/help-tip';
 
 interface TextToSpeechInput {
   text: string;
@@ -50,8 +50,7 @@ function ProfileCardSkeleton() {
     return (
         <Card className="lg:col-span-1">
             <CardHeader>
-                <CardTitle className="font-headline tracking-wider">Profil Anda</CardTitle>
-                <CardDescription>Informasi akun Anda yang sedang login.</CardDescription>
+                <CardTitle className="flex items-center gap-1 font-headline tracking-wider">Profil Anda <HelpTip topic="profil" /></CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="flex items-center gap-3">
@@ -195,12 +194,9 @@ export default function Settings() {
       ) : (
         <Card className="lg:col-span-1">
             <CardHeader>
-            <CardTitle className="font-headline tracking-wider">
-                Profil Anda
+            <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Profil Anda <HelpTip topic="profil" />
             </CardTitle>
-            <CardDescription>
-                Informasi akun Anda yang sedang login.
-            </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
@@ -232,8 +228,7 @@ export default function Settings() {
         {currentUser?.role === 'admin' && (
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline tracking-wider">Pengaturan Umum</CardTitle>
-                    <CardDescription>Pengaturan ini akan memengaruhi cara kerja fitur AI di toko Anda.</CardDescription>
+                    <CardTitle className="flex items-center gap-1 font-headline tracking-wider">Pengaturan Umum <HelpTip topic="pengaturanUmum" /></CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
@@ -258,7 +253,7 @@ export default function Settings() {
                                 </Button>
                               </AIConfirmationDialog>
                         </div>
-                        <p className="text-xs text-muted-foreground">Berikan AI konteks tentang jenis bisnis Anda untuk rekomendasi yang lebih relevan.</p>
+                        <p className="text-xs text-muted-foreground">Konteks bisnis untuk Chika AI.</p>
                     </div>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -342,7 +337,7 @@ export default function Settings() {
                                     checked={notificationSettings.dailySummaryEnabled}
                                     onCheckedChange={(checked) => setNotificationSettings(s => s ? {...s, dailySummaryEnabled: checked} : null)}
                                 />
-                                <Label htmlFor="daily-summary-switch" className='font-normal'>Aktifkan pengiriman ringkasan penjualan harian via WhatsApp</Label>
+                                <Label htmlFor="daily-summary-switch" className='font-normal'>Ringkasan penjualan harian via WhatsApp</Label>
                             </div>
                          ) : <Skeleton className="h-12 w-full" />}
                     </div>

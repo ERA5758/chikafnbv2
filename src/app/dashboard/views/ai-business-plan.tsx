@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import { useAuth } from '@/contexts/auth-context';
 import { useDashboard } from '@/contexts/dashboard-context';
 import {
@@ -83,12 +84,10 @@ export default function AIBusinessPlan() {
     <Card className="w-full max-w-2xl mx-auto">
       <CardHeader className="text-center">
         <Map className="mx-auto h-12 w-12 text-primary mb-4" />
-        <CardTitle className="font-headline tracking-wider text-3xl">
-          AI Business Plan
+        <CardTitle className="flex items-center justify-center gap-1 font-headline tracking-wider text-3xl">
+          AI Business Plan <HelpTip topic="aiBusinessPlan" />
         </CardTitle>
-        <CardDescription className="text-lg">
-          Buka potensi penuh bisnis Anda dengan peta jalan strategis yang dibuat oleh AI.
-        </CardDescription>
+        <CardDescription>Peta jalan strategis dari AI.</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -102,7 +101,7 @@ export default function AIBusinessPlan() {
                 </AlertDescription>
             </Alert>
             <p className="text-muted-foreground">
-                Dapatkan analisis mendalam, proyeksi pertumbuhan, dan rekomendasi yang dipersonalisasi untuk membawa bisnis Anda ke level berikutnya.
+                Analisis, proyeksi &amp; rekomendasi personal.
             </p>
              <AIConfirmationDialog
                 featureName="AI Business Plan"
@@ -127,7 +126,7 @@ export default function AIBusinessPlan() {
                 <Gift className="h-4 w-4" />
                 <AlertTitle>Buka Fitur Premium Anda!</AlertTitle>
                 <AlertDescription>
-                    AI Business Plan adalah fitur eksklusif untuk toko yang aktif. Penuhi persyaratan di bawah ini untuk mendapatkan akses.
+                    Penuhi persyaratan di bawah untuk membuka akses.
                 </AlertDescription>
             </Alert>
             <div className="space-y-4">

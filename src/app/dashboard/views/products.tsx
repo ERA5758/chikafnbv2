@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -251,12 +252,10 @@ export default function Products() {
         <CardHeader>
           <div className="flex items-center justify-between gap-4 flex-wrap gap-2">
             <div>
-              <CardTitle className="font-headline tracking-wider">
-                Daftar Produk
+              <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Daftar Produk <HelpTip topic="produk" />
               </CardTitle>
-              <CardDescription>
-                Kelola inventaris produk di toko {activeStore?.name || 'Anda'}.
-              </CardDescription>
+              <CardDescription>{activeStore?.name || 'Toko Anda'}</CardDescription>
             </div>
             <div className="ml-auto flex items-center gap-2">
               <div className="relative w-full max-w-xs">

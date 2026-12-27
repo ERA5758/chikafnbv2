@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -596,8 +597,8 @@ export default function POS({ onPrintRequest }: POSProps) {
         <div className="min-w-0 max-w-full xl:col-span-2">
           <Card className="min-w-0 max-w-full overflow-hidden">
             <CardHeader>
-              <CardTitle className="font-headline text-xl tracking-wider sm:text-2xl">
-                Pesanan Baru untuk {tableName || 'Take Away'}
+              <CardTitle className="flex items-center gap-1 font-headline text-xl tracking-wider sm:text-2xl">
+                Pesanan Baru untuk {tableName || 'Take Away'} <HelpTip topic="kasir" />
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -847,8 +848,8 @@ export default function POS({ onPrintRequest }: POSProps) {
                             storeName={activeStore.name}
                             size={220}
                         />
-                        <p className="mt-2 text-center text-xs text-muted-foreground">
-                            Minta pelanggan scan dan bayar, lalu tekan Proses Pembayaran setelah dana masuk.
+                        <p className="mt-2 text-center text-xs font-medium text-amber-600 dark:text-amber-400">
+                            Bayar persis nominal. Dana masuk? Tekan Proses Pembayaran.
                         </p>
                     </div>
                 )}
@@ -872,9 +873,7 @@ export default function POS({ onPrintRequest }: POSProps) {
         <DialogContent className="sm:max-w-[425px] md:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-headline tracking-wider">Scan Barcode</DialogTitle>
-            <DialogDescription>
-              Arahkan kamera ke barcode produk untuk menambahkannya ke keranjang.
-            </DialogDescription>
+            <DialogDescription>Arahkan kamera ke barcode produk.</DialogDescription>
           </DialogHeader>
           <BarcodeScanner onScan={handleBarcodeScanned} />
         </DialogContent>

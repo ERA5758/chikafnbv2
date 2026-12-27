@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -93,10 +94,10 @@ function WelcomeTourCard() {
         <X className="h-4 w-4" />
         <span className="sr-only">Tutup</span>
       </Button>
-      <AlertTitle className="font-headline tracking-wider text-xl">Selamat Datang di Chika POS F&B!</AlertTitle>
-      <AlertDescription>
-        Aplikasi Anda sudah siap. Ayo jelajahi fitur-fitur utama yang akan membantu bisnis Anda.
-      </AlertDescription>
+      <AlertTitle className="flex items-center gap-1 font-headline tracking-wider text-xl">
+        Selamat Datang di Chika POS F&B! <HelpTip topic="dashboard" />
+      </AlertTitle>
+      <AlertDescription>Aplikasi Anda sudah siap.</AlertDescription>
       <div className="mt-4">
         <Button onClick={startTour}>
           <PlayCircle className="mr-2 h-4 w-4" />
@@ -460,11 +461,12 @@ export default function AdminOverview() {
       {isTrialAvailable && (
         <Card className="border-primary/50 bg-primary/10">
           <CardHeader>
-            <CardTitle className="font-headline tracking-wider text-primary">Penawaran Spesial Pengguna Baru!</CardTitle>
-            <CardDescription>Aktifkan Katalog Publik digital Anda dengan harga percobaan yang sangat terjangkau.</CardDescription>
+            <CardTitle className="flex items-center gap-1 font-headline tracking-wider text-primary">
+              Penawaran Spesial Pengguna Baru! <HelpTip topic="katalogPromo" />
+            </CardTitle>
           </CardHeader>
           <CardContent>
-             <p className="mb-4 text-sm">Tingkatkan pengalaman pelanggan dengan menu digital modern yang dilengkapi asisten AI. Klaim sekarang hanya dengan <span className="font-bold">{feeSettings.catalogTrialFee} Pradana Token</span> untuk {feeSettings.catalogTrialDurationMonths} bulan.</p>
+             <p className="mb-4 text-sm">Katalog Publik + AI: <span className="font-bold">{feeSettings.catalogTrialFee} Pradana Token</span> / {feeSettings.catalogTrialDurationMonths} bulan.</p>
              <AIConfirmationDialog
                 featureName="Klaim Katalog Percobaan"
                 featureDescription={`Anda akan mengaktifkan langganan Katalog Digital selama ${feeSettings.catalogTrialDurationMonths} bulan dengan harga spesial.`}
@@ -484,8 +486,10 @@ export default function AdminOverview() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline tracking-wider">Pertumbuhan Pendapatan Bulanan</CardTitle>
-          <CardDescription>Total pendapatan toko ini selama 6 bulan terakhir.</CardDescription>
+          <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+            Pertumbuhan Pendapatan Bulanan <HelpTip topic="dashboard" />
+          </CardTitle>
+          <CardDescription>6 bulan terakhir.</CardDescription>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
@@ -510,7 +514,7 @@ export default function AdminOverview() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline tracking-wider">Metrik Kinerja Toko</CardTitle>
-            <CardDescription>Ringkasan performa toko {activeStore?.name} secara keseluruhan.</CardDescription>
+            <CardDescription>{activeStore?.name}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4 rounded-md border p-4">
@@ -535,8 +539,10 @@ export default function AdminOverview() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline tracking-wider">Rekomendasi Bisnis Chika AI</CardTitle>
-            <CardDescription>Dapatkan saran strategis mingguan dan bulanan untuk mendorong pertumbuhan.</CardDescription>
+            <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+              Rekomendasi Bisnis Chika AI <HelpTip topic="aiChika" />
+            </CardTitle>
+            <CardDescription>Saran mingguan &amp; bulanan.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <AIConfirmationDialog
@@ -586,7 +592,7 @@ export default function AdminOverview() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-headline tracking-wider"><TrendingUp className="text-primary" />Produk Terlaris</CardTitle>
-            <CardDescription>Bulan ini, berdasarkan unit terjual</CardDescription>
+            <CardDescription>Bulan ini · unit terjual</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -602,7 +608,7 @@ export default function AdminOverview() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-headline tracking-wider"><TrendingDown className="text-destructive" />Produk Kurang Laris</CardTitle>
-            <CardDescription>Bulan ini, berdasarkan unit terjual</CardDescription>
+            <CardDescription>Bulan ini · unit terjual</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -618,7 +624,7 @@ export default function AdminOverview() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-headline tracking-wider"><PackageX className="text-muted-foreground" />Produk Belum Laku</CardTitle>
-            <CardDescription>Bulan ini, belum ada penjualan</CardDescription>
+            <CardDescription>Bulan ini · belum terjual</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -640,7 +646,6 @@ export default function AdminOverview() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline tracking-wider">Strategi yang Sedang Berjalan</CardTitle>
-            <CardDescription>Lacak efektivitas strategi yang sedang Anda terapkan.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             {appliedStrategies.map(strategy => {
@@ -685,7 +690,7 @@ export default function AdminOverview() {
       <Card>
         <CardHeader>
           <CardTitle className="font-headline tracking-wider">Export Data Penjualan</CardTitle>
-          <CardDescription>Unduh data transaksi dari toko {activeStore?.name} untuk analisis lebih lanjut.</CardDescription>
+          <CardDescription>Transaksi {activeStore?.name}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-4">

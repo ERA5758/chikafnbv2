@@ -3,6 +3,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -320,12 +321,10 @@ export default function Tables() {
         <CardHeader>
           <div className="flex items-start justify-between flex-wrap gap-2">
             <div>
-              <CardTitle className="font-headline tracking-wider">
-                Manajemen Meja
+              <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Manajemen Meja <HelpTip topic="meja" />
               </CardTitle>
-              <CardDescription>
-                Lihat status meja, buat pesanan, dan kelola tata letak meja Anda.
-              </CardDescription>
+              <CardDescription>Status &amp; pesanan per meja.</CardDescription>
             </div>
             {isAdmin && (
               <div className="flex gap-2">
@@ -345,9 +344,7 @@ export default function Tables() {
                         <form onSubmit={handleSaveSingleTable}>
                             <DialogHeader>
                             <DialogTitle className="font-headline tracking-wider">Tambah Meja Baru</DialogTitle>
-                            <DialogDescription>
-                                Buat satu meja baru dengan nama dan kapasitas spesifik.
-                            </DialogDescription>
+                            <DialogDescription>Nama + kapasitas meja.</DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
@@ -385,9 +382,7 @@ export default function Tables() {
                     <form onSubmit={handleBulkGenerateTables}>
                         <DialogHeader>
                         <DialogTitle className="font-headline tracking-wider">Generate Meja Massal</DialogTitle>
-                        <DialogDescription>
-                            Buat beberapa meja sekaligus dengan nama dan kapasitas yang sama.
-                        </DialogDescription>
+                        <DialogDescription>Beberapa meja sekaligus.</DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-4 items-center gap-4">

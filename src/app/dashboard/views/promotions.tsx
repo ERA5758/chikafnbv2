@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -259,8 +260,10 @@ export default function Promotions() {
         {isAdmin && feeSettings && (
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline tracking-wider">Rekomendasi Promo Chika AI</CardTitle>
-              <CardDescription>Dapatkan ide promo loyalitas baru berdasarkan data penjualan terkini.</CardDescription>
+              <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Rekomendasi Promo Chika AI <HelpTip topic="promosi" />
+              </CardTitle>
+              <CardDescription>Ide promo dari data penjualan.</CardDescription>
             </CardHeader>
             <CardContent>
                <AIConfirmationDialog
@@ -311,11 +314,7 @@ export default function Promotions() {
                 <CardTitle className="font-headline tracking-wider">
                   Promo Penukaran Poin
                 </CardTitle>
-                <CardDescription>
-                  {isAdmin
-                    ? 'Kelola promo penukaran poin loyalitas yang aktif.'
-                    : 'Lihat promo penukaran poin loyalitas yang sedang aktif.'}
-                </CardDescription>
+                <CardDescription>Promo poin yang aktif.</CardDescription>
               </div>
               {isAdmin && (
                 <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -330,9 +329,7 @@ export default function Promotions() {
                   <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
                       <DialogTitle className="font-headline tracking-wider">Tambah Promo Baru</DialogTitle>
-                      <DialogDescription>
-                        Buat opsi penukaran poin loyalitas baru untuk pelanggan.
-                      </DialogDescription>
+                      <DialogDescription>Opsi penukaran poin baru.</DialogDescription>
                     </DialogHeader>
                     <AddPromotionForm setDialogOpen={setIsAddDialogOpen} onPromotionAdded={handlePromotionAdded} />
                   </DialogContent>

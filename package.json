@@ -21,7 +21,8 @@
     "test:order-follow-up": "node --experimental-strip-types scripts/test-order-follow-up.mjs",
     "test:store-whatsapp": "node --experimental-strip-types scripts/test-store-whatsapp.mjs",
     "test:topup-history": "node --experimental-strip-types scripts/test-topup-history.mjs",
-    "test:password-security": "node --experimental-strip-types scripts/test-password-security.mjs"
+    "test:password-security": "node --experimental-strip-types scripts/test-password-security.mjs",
+    "test:help-ui": "node --experimental-strip-types scripts/test-help-ui.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",

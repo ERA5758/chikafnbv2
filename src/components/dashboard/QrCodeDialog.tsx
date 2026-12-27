@@ -66,7 +66,7 @@ export function QrCodeDialog({ catalogUrl, storeName, children }: QrCodeDialogPr
         <DialogHeader>
           <DialogTitle>Pratinjau QR Code</DialogTitle>
           <DialogDescription>
-            Unduh gambar ini dan letakkan di meja untuk memudahkan pelanggan mengakses katalog digital Anda.
+            Unduh, lalu letakkan di meja.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center p-4 bg-gray-200 rounded-md">

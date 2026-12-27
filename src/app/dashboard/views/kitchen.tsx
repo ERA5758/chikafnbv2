@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import { useDashboard } from '@/contexts/dashboard-context';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -81,6 +82,11 @@ export default function Kitchen({ onFollowUpRequest, onPrintStickerRequest, onPa
 
     return (
         <div className="h-[calc(100vh-8rem)] flex flex-col">
+            <div className="flex items-center gap-1 px-1 pb-2">
+                <h2 className="font-headline text-lg tracking-wider">Pesanan Dapur</h2>
+                <HelpTip topic="dapur" />
+                <span className="text-sm text-muted-foreground">{activeOrders.length} aktif</span>
+            </div>
             <ScrollArea className="flex-grow">
                 <div className="space-y-4 p-1">
                     {activeOrders.length > 0 ? (
@@ -157,7 +163,7 @@ export default function Kitchen({ onFollowUpRequest, onPrintStickerRequest, onPa
                         <div className="col-span-full flex flex-col items-center justify-center text-center text-muted-foreground h-96">
                             <ChefHat className="w-16 h-16 mb-4" />
                             <h3 className="text-lg font-semibold">Tidak ada pesanan aktif.</h3>
-                            <p>Halaman ini akan diperbarui secara otomatis saat pesanan baru masuk.</p>
+                            <p>Pesanan baru tampil otomatis.</p>
                         </div>
                     )}
                 </div>

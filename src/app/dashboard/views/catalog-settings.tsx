@@ -6,7 +6,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/auth-context';
-import { CheckCircle, ExternalLink, QrCode as QrCodeIcon, Star, Calendar, AlertCircle, Sparkles as SparklesIcon, Upload, Loader, Save, Image as ImageIcon } from 'lucide-react';
+import { ExternalLink, QrCode as QrCodeIcon, Star, Calendar, AlertCircle, Sparkles as SparklesIcon, Upload, Loader, Save, Image as ImageIcon } from 'lucide-react';
 import { useDashboard } from '@/contexts/dashboard-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AIConfirmationDialog } from '@/components/dashboard/ai-confirmation-dialog';
@@ -27,14 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
 import { siteUrl } from '@/lib/site-url';
-
-const features = [
-  "Tampilan menu modern & profesional yang bisa diakses dari mana saja.",
-  "Integrasi QR Code untuk akses cepat dari meja pelanggan.",
-  "Asisten AI untuk menjawab pertanyaan dan memberikan rekomendasi menu.",
-  "Update menu dan harga secara real-time, tanpa perlu cetak ulang.",
-  "Meningkatkan pengalaman pelanggan dan citra modern bisnis Anda.",
-];
+import { HelpTip } from '@/components/help/help-tip';
 
 export default function CatalogSettings() {
   const { activeStore, refreshActiveStore, updateActiveStore } = useAuth();
@@ -276,23 +269,12 @@ export default function CatalogSettings() {
         
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline tracking-wider">Katalog Digital Publik</CardTitle>
-                <CardDescription>
-                    Tingkatkan pengalaman pelanggan dengan menu digital modern, interaktif, dan cerdas yang didukung oleh Chika AI.
-                </CardDescription>
+                <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                    Katalog Digital Publik <HelpTip topic="katalog" />
+                </CardTitle>
+                <CardDescription>Menu digital + Chika AI untuk pelanggan.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6">
-                <div className="space-y-3">
-                    <h3 className="font-semibold">Keunggulan & Manfaat</h3>
-                    <ul className="space-y-3">
-                        {features.map((feature, index) => (
-                            <li key={index} className="flex items-start gap-2">
-                                <CheckCircle className="h-5 w-5 text-primary mt-0.5 shrink-0" />
-                                <span>{feature}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
                 <div className="flex flex-col items-stretch w-full gap-2">
                     <QrCodeDialog catalogUrl={catalogUrl} storeName={activeStore.name}>
                         <Button disabled={!isSubscriptionActive} className="w-full">
@@ -312,10 +294,13 @@ export default function CatalogSettings() {
         </Card>
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline tracking-wider">Gambar QRIS</CardTitle>
-                <CardDescription>
-                    Unggah gambar QRIS Anda untuk ditampilkan sebagai opsi pembayaran di katalog digital.
-                </CardDescription>
+                <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                    Gambar QRIS <HelpTip topic="qrisToko" />
+                </CardTitle>
+                <CardDescription>QRIS toko untuk katalog &amp; kasir.</CardDescription>
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                    Pembayaran masuk ke merchant QRIS toko Anda.
+                </p>
             </CardHeader>
             <CardContent className="space-y-4">
                     <div 
@@ -347,9 +332,7 @@ export default function CatalogSettings() {
                     <div>
                         <h3 className="font-semibold">QRIS Dinamis (Nominal Otomatis)</h3>
                         <p className="text-sm text-muted-foreground">
-                            Dengan payload QRIS statis toko, kasir dan katalog menampilkan QR dengan nominal
-                            transaksi yang sudah terisi. Pelanggan tinggal scan dan bayar, tanpa mengetik nominal.
-                            Unggah gambar QRIS di atas untuk membacanya otomatis, atau tempel payload teksnya di sini.
+                            Nominal terisi otomatis, pelanggan tinggal scan.
                         </p>
                     </div>
                     <div className="space-y-2">

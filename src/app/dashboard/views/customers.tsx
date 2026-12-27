@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -101,12 +102,10 @@ export default function Customers() {
         <CardHeader>
           <div className="flex items-start justify-between flex-wrap gap-2">
             <div>
-              <CardTitle className="font-headline tracking-wider">
-                Pelanggan
+              <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Pelanggan <HelpTip topic="pelanggan" />
               </CardTitle>
-              <CardDescription>
-                Kelola data pelanggan dan lihat status loyalitas mereka untuk toko {activeStore?.name}.
-              </CardDescription>
+              <CardDescription>{activeStore?.name}</CardDescription>
             </div>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
@@ -122,9 +121,7 @@ export default function Customers() {
                   <DialogTitle className="font-headline tracking-wider">
                     Daftar Pelanggan Baru
                   </DialogTitle>
-                  <DialogDescription>
-                    Tambahkan pelanggan baru dan Dapatkan Fitur Menarik Chika AI
-                  </DialogDescription>
+                  <DialogDescription>Data pelanggan baru.</DialogDescription>
                 </DialogHeader>
                 <AddCustomerForm setDialogOpen={setIsAddDialogOpen} onCustomerAdded={handleCustomerAdded} />
               </DialogContent>

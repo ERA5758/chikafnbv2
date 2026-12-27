@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -137,9 +138,7 @@ function BirthdayFollowUpDialog({ customer, open, onOpenChange }: { customer: Cu
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Buat Pesan Ulang Tahun untuk {customer.name}</DialogTitle>
-                    <DialogDescription>
-                        Atur diskon dan biarkan Chika AI membuat pesan ulang tahun yang personal.
-                    </DialogDescription>
+                    <DialogDescription>Atur diskon, Chika AI membuat pesannya.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
@@ -328,12 +327,10 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
          <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle className="font-headline tracking-wider">
-              Papan Peringkat Karyawan (Bulan Ini)
+            <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+              Papan Peringkat Karyawan (Bulan Ini) <HelpTip topic="dashboard" />
             </CardTitle>
-            <CardDescription>
-              Karyawan dengan performa terbaik di toko ini berdasarkan total penjualan.
-            </CardDescription>
+            <CardDescription>Berdasarkan total penjualan.</CardDescription>
           </CardHeader>
           <CardContent>
              <Table>
@@ -398,9 +395,6 @@ export default function Overview() {
        <Card>
         <CardHeader>
             <CardTitle className="font-headline tracking-wider">Ulang Tahun Bulan Ini</CardTitle>
-            <CardDescription>
-              Ucapkan selamat ulang tahun dengan promo spesial!
-            </CardDescription>
         </CardHeader>
         <CardContent>
            {birthdayCustomers.length > 0 ? (

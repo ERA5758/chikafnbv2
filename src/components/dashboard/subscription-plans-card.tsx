@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
+import { HelpTip } from '@/components/help/help-tip';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import {
@@ -62,7 +63,6 @@ export function SubscriptionPlansCard() {
   const [bisnisOutlets, setBisnisOutlets] = React.useState(1);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [checkoutConfigured, setCheckoutConfigured] = React.useState<boolean | null>(null);
-  const [missingEnv, setMissingEnv] = React.useState<string[]>([]);
   const [orders, setOrders] = React.useState<CheckoutOrder[]>([]);
   const [checkoutOrder, setCheckoutOrder] = React.useState<CheckoutOrder | null>(null);
 
@@ -89,7 +89,6 @@ export function SubscriptionPlansCard() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) return;
       setCheckoutConfigured(Boolean(result.checkoutConfigured));
-      setMissingEnv(Array.isArray(result.missingEnv) ? result.missingEnv : []);
       setOrders(Array.isArray(result.orders) ? result.orders : []);
     } catch {
       /* riwayat gagal dimuat tidak memblokir pilihan paket */
@@ -112,7 +111,6 @@ export function SubscriptionPlansCard() {
       if (!response.ok) {
         if (Array.isArray(result.missingEnv)) {
           setCheckoutConfigured(false);
-          setMissingEnv(result.missingEnv);
         }
         throw new Error(result.error || 'Gagal membuat checkout QRIS.');
       }
@@ -230,10 +228,11 @@ export function SubscriptionPlansCard() {
     <>
     <Card>
       <CardHeader className="text-center">
-        <CardTitle className="font-headline tracking-wider">Paket Langganan</CardTitle>
+        <CardTitle className="flex items-center justify-center gap-1 font-headline tracking-wider">
+          Paket Langganan <HelpTip topic="paket" />
+        </CardTitle>
         <CardDescription>
-          Harga per outlet. Tahunan bayar 10 bulan saja. Bayar sekali klik memakai QRIS,
-          atau memakai saldo token lama Anda ({rp(balanceRp)}, tidak hangus).
+          Per outlet · tahunan bayar 10 bulan · saldo token {rp(balanceRp)}
         </CardDescription>
         {isActive && currentPlan && expiry && (
           <p className="text-sm">
@@ -254,9 +253,8 @@ export function SubscriptionPlansCard() {
         </div>
         {checkoutConfigured === false && (
           <p className="mx-auto max-w-xl rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-left text-sm">
-            <strong>Checkout QRIS belum aktif di server.</strong> Admin platform perlu
-            mengisi env {missingEnv.join(', ') || 'PAYMENT_HUB_URL, PAYMENT_HUB_API_KEY, PAYMENT_HUB_WEBHOOK_SECRET'}{' '}
-            di Vercel lalu redeploy. Sementara itu paket tetap bisa dibayar memakai saldo token.
+            <strong>Checkout QRIS belum aktif.</strong> Sementara bayar
+            memakai saldo token.
           </p>
         )}
       </CardHeader>
@@ -340,8 +338,8 @@ export function SubscriptionPlansCard() {
           </Button>
         )}
         <p className="text-xs text-muted-foreground">
-          Kuota habis? Kelebihan memakai saldo token bersama: WhatsApp {rp(OVERAGE_RP.whatsapp)}/pesan,
-          balasan AI {rp(OVERAGE_RP.ai)}/balasan. Top up mulai {rp(TOPUP_MIN_RP)}.
+          Kelebihan kuota: WhatsApp {rp(OVERAGE_RP.whatsapp)}/pesan · AI{' '}
+          {rp(OVERAGE_RP.ai)}/balasan · top up min {rp(TOPUP_MIN_RP)}
         </p>
         {orders.length > 0 && (
           <div className="w-full max-w-2xl space-y-2 text-left">
@@ -436,9 +434,11 @@ export function SubscriptionPlansCard() {
             />
             <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
               <Loader className="h-3 w-3 animate-spin" />
-              Menunggu pembayaran… berlaku 1x24 jam s.d.{' '}
-              {new Date(checkoutOrder.expiresAtMs).toLocaleString('id-ID')}. Paket aktif
-              otomatis sesudah lunas, tanpa unggah bukti.
+              Menunggu pembayaran… berlaku s.d.{' '}
+              {new Date(checkoutOrder.expiresAtMs).toLocaleString('id-ID')}
+            </p>
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              Bayar persis nominal di atas, termasuk kode unik.
             </p>
             <div className="flex justify-center gap-2">
               <Button size="sm" variant="outline" asChild>

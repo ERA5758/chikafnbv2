@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -120,12 +121,10 @@ export default function Employees() {
         <CardHeader>
           <div className="flex items-start justify-between flex-wrap gap-2">
             <div>
-              <CardTitle className="font-headline tracking-wider">
-                Manajemen Karyawan
+              <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                Manajemen Karyawan <HelpTip topic="karyawan" />
               </CardTitle>
-              <CardDescription>
-                Kelola akun dan peran karyawan untuk toko Anda.
-              </CardDescription>
+              <CardDescription>Akun &amp; peran karyawan.</CardDescription>
             </div>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>

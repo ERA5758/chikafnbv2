@@ -22,6 +22,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { ExternalLink, Loader } from 'lucide-react';
+import { HelpTip } from '@/components/help/help-tip';
 
 interface LastWhatsappNotification {
   kind: string;
@@ -185,17 +186,10 @@ export function MirahubConnectionCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline tracking-wider">
-          Koneksi MiraHub
+        <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+          Koneksi MiraHub <HelpTip topic="mirahub" />
         </CardTitle>
-        <CardDescription>
-          MiraQRIS + WhatsApp AI CS berjalan lewat MiraHub. Satu
-          langganan Chika POS sudah termasuk MiraHub beserta kuotanya
-          (Trial 1.500 pesan WhatsApp + 1.000 AI, Starter 300/bln tanpa
-          AI, Growth 1.500 + AI 1.000/bln, Bisnis 4.500 + AI 3.000/bln)
-          — koneksi dibuat dan kuotanya disinkronkan otomatis mengikuti
-          paket toko, tanpa langganan MiraHub terpisah.
-        </CardDescription>
+        <CardDescription>MiraQRIS + WhatsApp AI CS, termasuk paket.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -267,12 +261,9 @@ export function MirahubConnectionCard() {
             {auto && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Tinggal dua langkah di dashboard MiraHub:{' '}
-                  <strong>pairing WhatsApp</strong> dan{' '}
-                  <strong>atur QRIS</strong> toko. Masuk dengan email owner{' '}
-                  <strong>{conn.ownerEmail}</strong> (email terverifikasi
-                  yang sama dengan akun Chika POS ini). Di MiraHub hanya
-                  terlihat kuota + top-up, tanpa harga paket MiraHub terpisah.
+                  Langkah berikutnya: <strong>pairing WhatsApp</strong> +{' '}
+                  <strong>atur QRIS</strong> di MiraHub, masuk sebagai{' '}
+                  <strong>{conn.ownerEmail}</strong>.
                 </p>
                 <Button asChild variant="outline">
                   <a href={conn.hubDashboardUrl} target="_blank" rel="noreferrer">
@@ -286,9 +277,8 @@ export function MirahubConnectionCard() {
             {!conn.connected && conn.provisioningAvailable && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Hubungkan otomatis mengikuti paket Chika POS, lalu
-                  pairing WhatsApp + atur QRIS di dashboard MiraHub dengan
-                  email owner <strong>{conn.ownerEmail}</strong>.
+                  Otomatis mengikuti paket. Email owner:{' '}
+                  <strong>{conn.ownerEmail}</strong>.
                 </p>
                 <Button disabled={busy} onClick={() => void provision()}>
                   {busy ? 'Menghubungkan…' : 'Hubungkan otomatis'}
@@ -299,8 +289,7 @@ export function MirahubConnectionCard() {
             {manual && conn.provisioningAvailable && confirmAction !== 'provision' && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Koneksi ini masih manual. Pindah ke otomatis agar kuota
-                  mengikuti paket Chika POS tanpa tempel API key lagi.
+                  Masih manual. Pindah ke otomatis?
                 </p>
                 <Button
                   variant="outline" disabled={busy}
@@ -398,33 +387,20 @@ export function MirahubConnectionCard() {
             )}
             {auto && (
               <p className="text-xs text-muted-foreground">
-                Koneksi otomatis dikelola mengikuti paket Chika POS
-                (termasuk kuota 0 saat masa paket habis), jadi tidak ada
-                tombol putuskan di sini.
+                Otomatis mengikuti paket toko.
               </p>
             )}
 
             <div className="space-y-2 border-t pt-4">
-              <p className="text-sm font-semibold">Cara manual (cadangan)</p>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-                <li>Buka dashboard MiraHub, masuk/daftar dengan akun toko.</li>
-                <li>Hubungkan aplikasi baru tipe <strong>Chika POS F&amp;B</strong>.</li>
-                <li>
-                  Di aplikasi itu, pasang <strong>Webhook URL</strong>:{' '}
-                  <code>{conn.webhookUrl}</code>
-                </li>
-                <li>Salin <strong>API key</strong> + <strong>webhook secret</strong> aplikasi tersebut.</li>
-                <li>Tempel keduanya di form bawah ini lalu simpan.</li>
-                <li>
-                  Pastikan merchant QRIS + device WhatsApp di MiraHub sudah
-                  terhubung agar QRIS bisa dibayar dan pesan terkirim.
-                </li>
-              </ol>
-              <p className="text-xs text-muted-foreground">
-                API key + webhook secret disimpan terenkripsi dan tidak
-                pernah ditampilkan lagi. Jangan kirim keduanya lewat chat
-                ke siapa pun.
-                {auto && ' Menyimpan cara manual akan mengganti koneksi otomatis ini.'}
+              <p className="flex items-center gap-1 text-sm font-semibold">
+                Cara manual (cadangan) <HelpTip topic="mirahubManual" />
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Webhook URL: <code className="break-all">{conn.webhookUrl}</code>
+              </p>
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                Jangan bagikan API key/webhook secret ke siapa pun.
+                {auto && ' Menyimpan manual mengganti koneksi otomatis.'}
               </p>
               <form onSubmit={saveManual} className="space-y-3">
                 <div className="space-y-1">

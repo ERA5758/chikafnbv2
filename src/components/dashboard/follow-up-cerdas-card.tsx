@@ -4,7 +4,6 @@ import * as React from 'react';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -15,6 +14,7 @@ import { AlertCircle, Loader, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/auth-context';
+import { HelpTip } from '@/components/help/help-tip';
 
 // Persetujuan Follow Up Cerdas di Pengaturan toko (26 Des
 // 2026). Hanya owner/admin toko yang melihat kartu ini dan bisa
@@ -113,11 +113,8 @@ export function FollowUpCerdasCard() {
       <CardHeader>
         <CardTitle className="font-headline tracking-wider flex items-center gap-2">
           <Sparkles className="h-5 w-5" /> Follow Up Cerdas
+          <HelpTip topic="followUp" />
         </CardTitle>
-        <CardDescription>
-          Persetujuan owner/admin untuk teks AI pantun/fakta dan Panggil Suara
-          pesanan siap.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
@@ -126,22 +123,15 @@ export function FollowUpCerdasCard() {
               Aktifkan Follow Up Cerdas untuk toko ini
             </Label>
             <p className="text-xs text-muted-foreground">
-              Tarif gabungan <strong>0,25 Pradana Token</strong>: teks AI{' '}
-              <strong>0,1</strong> + Panggil Suara <strong>0,15</strong> per aksi
-              yang benar-benar dibuat (cache dan putar ulang gratis).
-              Kirim WhatsApp terhitung kuota WhatsApp MiraHub.
-              Selama mati, aksi berbayar tidak jalan dan tidak ada potongan;
-              wa.me manual, teks standar, dan suara perangkat tetap gratis.
+              Tarif <strong>0,25 Pradana Token</strong>/aksi (AI 0,1 + Suara 0,15).
+              Mati = tidak ada potongan.
             </p>
             {needsReconsent && (
               <p className="flex items-start gap-1.5 text-xs font-medium text-destructive">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Tarif Follow Up Cerdas berubah jadi gabungan 0,25 token
-                  (teks AI 0,1 + Panggil Suara 0,15). Persetujuan tarif lama
-                  tidak berlaku lagi — nyalakan lagi untuk menyetujui tarif
-                  baru. Selama belum disetujui ulang, teks AI dan Panggil
-                  Suara server tidak jalan dan tidak ada potongan.
+                  Tarif berubah jadi 0,25 token. Nyalakan lagi untuk
+                  menyetujui tarif baru.
                 </span>
               </p>
             )}

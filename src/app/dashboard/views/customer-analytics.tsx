@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -121,11 +122,9 @@ export default function CustomerAnalytics() {
           <CardHeader>
             <CardTitle className="font-headline tracking-wider flex items-center gap-2">
               <TrendingUp className="text-primary" />
-              Top Spenders
+              Top Spenders <HelpTip topic="pelanggan" />
             </CardTitle>
-            <CardDescription>
-              Pelanggan dengan total belanja tertinggi sepanjang masa.
-            </CardDescription>
+            <CardDescription>Total belanja tertinggi.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -163,9 +162,7 @@ export default function CustomerAnalytics() {
               <Crown className="text-accent" />
               Pelanggan Paling Loyal
             </CardTitle>
-            <CardDescription>
-              Pelanggan dengan frekuensi transaksi terbanyak.
-            </CardDescription>
+            <CardDescription>Transaksi terbanyak.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>

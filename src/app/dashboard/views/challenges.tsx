@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -248,11 +249,10 @@ export default function Challenges() {
     <div className="grid gap-6">
         <Card>
         <CardHeader>
-            <CardTitle className="font-headline tracking-wider">Generator Tantangan AI</CardTitle>
-            <CardDescription>
-            Tetapkan anggaran hadiah dan rentang tanggal. Chika AI akan membuat tantangan penjualan
-            yang memotivasi berdasarkan total pendapatan (omset) untuk periode tersebut.
-            </CardDescription>
+            <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+              Generator Tantangan AI <HelpTip topic="tantangan" />
+            </CardTitle>
+            <CardDescription>Anggaran + periode, AI membuat tantangannya.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -370,7 +370,6 @@ export default function Challenges() {
          <Card>
             <CardHeader>
                 <CardTitle className="font-headline tracking-wider">Daftar Periode Tantangan</CardTitle>
-                <CardDescription>Kelola semua periode tantangan yang telah Anda buat.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {challengePeriods.map(period => (

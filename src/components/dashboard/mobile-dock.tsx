@@ -17,8 +17,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { TopUpDialog } from '@/components/dashboard/top-up-dialog';
 import { cn } from '@/lib/utils';
 
-// Dock menu bawah khusus HP/tablet kecil: tombol per kategori,
-// ketuk kategori untuk membuka daftar menunya di atas dock.
+// Dock menu bawah khusus HP/tablet kecil: ikon saja tanpa label
+// teks terlihat (pola UI bersih); aria-label + title tetap ada.
+// Ketuk kategori untuk membuka daftar menunya di atas dock.
 export function MobileDock({ pradanaTokenBalance }: { pradanaTokenBalance: number }) {
   const { currentUser, activeStore, logout } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -84,39 +85,50 @@ export function MobileDock({ pradanaTokenBalance }: { pradanaTokenBalance: numbe
                 <button
                   key={item.view}
                   type="button"
+                  aria-label={item.label}
+                  title={item.label}
+                  aria-current={currentView === item.view ? 'page' : undefined}
                   onClick={() => navigate(item.view)}
                   className={cn(
-                    'flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center text-xs font-medium',
+                    'relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-4',
                     currentView === item.view
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'hover:bg-muted',
                   )}
                 >
-                  <item.icon className="h-6 w-6" />
-                  {item.label}
+                  <item.icon className="h-6 w-6" aria-hidden="true" />
+                  {currentView === item.view && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  )}
                 </button>
               ))}
               {sheetGroup.group === 'Pengaturan Toko' && (
                 <>
                   <button
                     type="button"
+                    aria-label="Pengaturan"
+                    title="Pengaturan"
+                    aria-current={currentView === 'settings' ? 'page' : undefined}
                     onClick={() => navigate('settings')}
                     className={cn(
-                      'flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center text-xs font-medium',
+                      'relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-4',
                       currentView === 'settings' ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-muted',
                     )}
                   >
-                    <Settings className="h-6 w-6" />
-                    Pengaturan
+                    <Settings className="h-6 w-6" aria-hidden="true" />
+                    {currentView === 'settings' && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    )}
                   </button>
                   {currentUser.role === 'admin' && (
                     <button
                       type="button"
+                      aria-label="Top-Up Token"
+                      title="Top-Up Token"
                       onClick={() => { setOpenGroup(null); setIsTopUpOpen(true); }}
-                      className="flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center text-xs font-medium hover:bg-muted"
+                      className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-4 hover:bg-muted"
                     >
-                      <CircleDollarSign className="h-6 w-6" />
-                      Top-Up Token
+                      <CircleDollarSign className="h-6 w-6" aria-hidden="true" />
                       <span className="font-mono text-[10px] text-muted-foreground">
                         {pradanaTokenBalance.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
                       </span>
@@ -124,19 +136,21 @@ export function MobileDock({ pradanaTokenBalance }: { pradanaTokenBalance: numbe
                   )}
                   <button
                     type="button"
+                    aria-label={`Tema ${theme === 'dark' ? 'Terang' : 'Gelap'}`}
+                    title={`Tema ${theme === 'dark' ? 'Terang' : 'Gelap'}`}
                     onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                    className="flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center text-xs font-medium hover:bg-muted"
+                    className="flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 py-4 hover:bg-muted"
                   >
-                    {theme === 'dark' ? <Sun className="h-6 w-6" /> : <Moon className="h-6 w-6" />}
-                    Tema {theme === 'dark' ? 'Terang' : 'Gelap'}
+                    {theme === 'dark' ? <Sun className="h-6 w-6" aria-hidden="true" /> : <Moon className="h-6 w-6" aria-hidden="true" />}
                   </button>
                   <button
                     type="button"
+                    aria-label="Keluar"
+                    title="Keluar"
                     onClick={async () => { await logout(); router.push('/login'); }}
-                    className="flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center text-xs font-medium text-destructive hover:bg-muted"
+                    className="flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 py-4 text-destructive hover:bg-muted"
                   >
-                    <LogOut className="h-6 w-6" />
-                    Keluar
+                    <LogOut className="h-6 w-6" aria-hidden="true" />
                   </button>
                 </>
               )}
@@ -157,16 +171,23 @@ export function MobileDock({ pradanaTokenBalance }: { pradanaTokenBalance: numbe
               <button
                 key={group.group}
                 type="button"
+                aria-label={group.group}
+                title={group.group}
+                aria-expanded={openGroup === group.group}
+                aria-current={activeGroup?.group === group.group ? 'page' : undefined}
                 onClick={() => setOpenGroup(openGroup === group.group ? null : group.group)}
                 className={cn(
-                  'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[11px] font-medium',
+                  'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2.5',
                   isActive ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
-                <span className={cn('rounded-full px-3 py-1', isActive && 'bg-primary/15')}>
-                  <group.icon className="h-5 w-5" />
+                <span className={cn('rounded-full px-3 py-1.5', isActive && 'bg-primary/15')}>
+                  <group.icon className="h-6 w-6" aria-hidden="true" />
                 </span>
-                <span className="max-w-full truncate">{group.shortLabel}</span>
+                <span
+                  className={cn('h-1.5 w-1.5 rounded-full', isActive ? 'bg-primary' : 'bg-transparent')}
+                  aria-hidden="true"
+                />
               </button>
             );
           })}

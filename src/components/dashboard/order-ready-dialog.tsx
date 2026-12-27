@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Dialog,
   DialogContent,
@@ -449,10 +450,10 @@ export function OrderReadyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-x-hidden p-4 sm:max-w-lg sm:p-6">
         <DialogHeader className="min-w-0">
-          <DialogTitle>Follow Up Pesanan Cerdas</DialogTitle>
-          <DialogDescription>
-            Panggil pelanggan atau kirim notifikasi WhatsApp dengan bantuan AI.
-          </DialogDescription>
+          <DialogTitle className="flex items-center gap-1">
+            Follow Up Pesanan Cerdas <HelpTip topic="pesananSiap" />
+          </DialogTitle>
+          <DialogDescription>Panggil / WhatsApp pelanggan, dibantu AI.</DialogDescription>
         </DialogHeader>
         <div className="min-w-0 space-y-4 py-4 [overflow-wrap:anywhere]">
 
@@ -475,15 +476,13 @@ export function OrderReadyDialog({
               <AlertTitle>Follow Up Cerdas Belum Aktif / Saldo Kurang</AlertTitle>
               <AlertDescription className="break-words">
                 {billingError ||
-                  'Teks AI dan Panggil Suara server belum jalan karena owner/admin toko belum menyetujui tarif gabungan 0,25 Pradana Token (teks AI 0,1 + Panggil Suara 0,15) di menu Pengaturan (kartu Follow Up Cerdas), atau persetujuan tarif lama perlu disetujui ulang. Tidak ada token yang dipotong. wa.me manual, teks standar, dan suara perangkat tetap bisa dipakai gratis di bawah.'}
+                  'Belum disetujui di Pengaturan → Follow Up Cerdas (tarif 0,25 token). Tidak ada potongan; cara gratis tetap bisa dipakai.'}
               </AlertDescription>
             </Alert>
           )}
 
           <p className="break-words text-xs text-muted-foreground">
-            Tarif gabungan 0,25 Pradana Token: teks AI 0,1 + Panggil Suara 0,15
-            per aksi baru (cache/putar ulang gratis). Kirim WhatsApp terhitung
-            kuota WhatsApp MiraHub.
+            Tarif 0,25 Pradana Token/aksi (AI 0,1 + Suara 0,15).
           </p>
 
           {generatedText ? (
@@ -496,9 +495,7 @@ export function OrderReadyDialog({
           ) : (
              <Alert variant="default">
               <AlertTitle>Teks Notifikasi Belum Dibuat</AlertTitle>
-              <AlertDescription>
-                Klik tombol &quot;Follow Up AI&quot; untuk membuat teks notifikasi yang unik untuk pelanggan ini.
-              </AlertDescription>
+              <AlertDescription>Klik Follow Up AI untuk membuat teksnya.</AlertDescription>
             </Alert>
           )}
 
@@ -562,13 +559,12 @@ export function OrderReadyDialog({
             className="h-auto min-h-10 w-full min-w-0 whitespace-normal py-2 text-center leading-snug"
           >
             <Send className="mr-2 h-4 w-4" />
-            Buka WhatsApp Manual (wa.me) — dari nomor di perangkat ini
+            WhatsApp Manual (wa.me) — nomor perangkat ini
           </Button>
 
           {!manualPhone && (
             <p className="break-words text-xs text-muted-foreground">
-              Nomor WhatsApp pelanggan tidak ada/tidak valid pada pesanan ini, jadi tombol
-              WhatsApp mati. Gunakan Panggil Suara atau lengkapi nomor pelanggan dulu.
+              Nomor pelanggan tidak ada/tidak valid — WhatsApp mati.
             </p>
           )}
 

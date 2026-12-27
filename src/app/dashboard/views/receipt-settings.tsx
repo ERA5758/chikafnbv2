@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -152,12 +153,9 @@ export default function ReceiptSettings() {
     <div className="grid gap-6">
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline tracking-wider">
-            Pengaturan Struk untuk {activeStore.name}
+          <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+            Pengaturan Struk untuk {activeStore.name} <HelpTip topic="struk" />
           </CardTitle>
-          <CardDescription>
-            Sesuaikan konten yang muncul pada struk belanja pelanggan untuk toko ini.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-2">
@@ -169,10 +167,7 @@ export default function ReceiptSettings() {
               placeholder="Nama Toko&#10;Alamat Toko&#10;No. Telepon"
               rows={4}
             />
-            <p className="text-sm text-muted-foreground">
-              Masukkan nama toko, alamat, dan info kontak. Gunakan baris baru
-              untuk setiap informasi.
-            </p>
+            <p className="text-sm text-muted-foreground">Satu baris per informasi.</p>
           </div>
 
           <div className="grid gap-2">
@@ -195,10 +190,7 @@ export default function ReceiptSettings() {
                 <WandSparkles />
                 Butuh Ide Promo?
               </CardTitle>
-              <CardDescription>
-                Biarkan Chika AI membuat teks promo singkat berdasarkan promo
-                aktif Anda saat ini.
-              </CardDescription>
+              <CardDescription>Teks promo dari promo aktif.</CardDescription>
             </CardHeader>
             <CardContent>
                <AIConfirmationDialog
@@ -251,9 +243,7 @@ export default function ReceiptSettings() {
               placeholder="Contoh: Terima kasih, selamat berbelanja kembali!"
               rows={3}
             />
-            <p className="text-sm text-muted-foreground">
-              Pesan penutup atau ucapan terima kasih untuk pelanggan.
-            </p>
+            <p className="text-sm text-muted-foreground">Pesan penutup untuk pelanggan.</p>
           </div>
           <Button onClick={handleSaveChanges} disabled={isSaving}>
             {isSaving ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Receipt className="mr-2 h-4 w-4" />}

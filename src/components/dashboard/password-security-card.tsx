@@ -27,6 +27,7 @@ import {
 import { FirebaseError } from 'firebase/app';
 import { Eye, EyeOff, KeyRound, Loader, ShieldCheck } from 'lucide-react';
 import { auth } from '@/lib/firebase';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   getSignInMethods,
   passwordSecurityErrorMessage,
@@ -269,14 +270,17 @@ export function PasswordSecurityCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline tracking-wider">
-          Keamanan &amp; Password
+        <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+          Keamanan &amp; Password <HelpTip topic="keamanan" />
         </CardTitle>
         <CardDescription>
           {methods.hasPassword
-            ? 'Ubah password akun Anda. Demi keamanan, verifikasi dulu sebelum menyimpan yang baru.'
-            : 'Akun Anda masuk dengan Google dan belum punya password. Tambahkan password agar bisa juga login dengan email + password.'}
+            ? 'Verifikasi dulu, lalu simpan password baru.'
+            : 'Tambah password untuk login email.'}
         </CardDescription>
+        <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+          Jangan bagikan password ke siapa pun.
+        </p>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-start gap-3 rounded-md border p-3">
@@ -305,8 +309,7 @@ export function PasswordSecurityCard() {
             {!googleVerified ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Langkah 1 dari 2: verifikasi akun Google Anda. Email akun
-                  tidak diganti — password dibuat untuk email yang sama.
+                  Langkah 1 dari 2: verifikasi Google.
                 </p>
                 <Button
                   type="button"
@@ -322,8 +325,7 @@ export function PasswordSecurityCard() {
             ) : (
               <form onSubmit={handleAddPassword} className="space-y-6">
                 <p className="text-sm text-muted-foreground">
-                  Langkah 2 dari 2: buat password baru (minimal 8 karakter)
-                  untuk {email}.
+                  Langkah 2 dari 2: password baru (min. 8 karakter) untuk {email}.
                 </p>
                 <PasswordField
                   id="add-new-password"

@@ -3,6 +3,7 @@
 'use client';
 
 import * as React from 'react';
+import { HelpTip } from '@/components/help/help-tip';
 import {
   Card,
   CardContent,
@@ -301,8 +302,10 @@ export default function Transactions({ onDetailRequest, onPrintRequest, onPaymen
           <CardHeader>
             <div className="flex flex-col gap-4">
                 <div>
-                    <CardTitle className="font-headline tracking-wider">Riwayat Transaksi</CardTitle>
-                    <CardDescription>Lihat semua penjualan yang lalu, status pesanan, dan detailnya.</CardDescription>
+                    <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
+                      Riwayat Transaksi <HelpTip topic="transaksi" />
+                    </CardTitle>
+                    <CardDescription>Penjualan, status &amp; detail pesanan.</CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center [&>*]:w-full sm:[&>*]:w-auto">
                     <Select value={statusFilter} onValueChange={(value: StatusFilter) => setStatusFilter(value)}>

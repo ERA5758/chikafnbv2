@@ -1,3 +1,4 @@
+import { HelpTip } from '@/components/help/help-tip';
 import Link from 'next/link';
 import { ChefHat, CheckCircle } from 'lucide-react';
 import {
@@ -14,7 +15,10 @@ export default function LandingPage() {
           <ChefHat className="h-16 w-16 text-primary" />
         </div>
         <h1 className="font-headline text-3xl font-bold tracking-wider">CHIKA POS F&B</h1>
-        <p className="text-muted-foreground">Kasir, dapur, katalog digital & QRIS untuk usaha kuliner.</p>
+        <p className="flex items-center gap-1 text-muted-foreground">
+          Kasir, dapur, katalog digital &amp; QRIS kuliner.
+          <HelpTip topic="landingPaket" />
+        </p>
         <p className="font-semibold">Coba gratis {TRIAL_DAYS} hari, tanpa kartu kredit.</p>
         <div className="flex gap-3">
           <Link href="/register" className="rounded-md bg-primary px-5 py-2 font-semibold text-primary-foreground">Daftar Toko Baru</Link>
@@ -38,8 +42,8 @@ export default function LandingPage() {
         ))}
       </section>
       <p className="text-center text-sm text-muted-foreground">
-        Kuota habis? Kelebihan memakai saldo token bersama: WhatsApp {rp(OVERAGE_RP.whatsapp)}/pesan,
-        balasan AI {rp(OVERAGE_RP.ai)}/balasan. Top up mulai {rp(TOPUP_MIN_RP)}.
+        Kelebihan kuota: WhatsApp {rp(OVERAGE_RP.whatsapp)}/pesan · AI{' '}
+        {rp(OVERAGE_RP.ai)}/balasan · top up min {rp(TOPUP_MIN_RP)}
       </p>
     </main>
   );
