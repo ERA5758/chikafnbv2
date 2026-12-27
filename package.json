@@ -22,7 +22,8 @@
     "test:store-whatsapp": "node --experimental-strip-types scripts/test-store-whatsapp.mjs",
     "test:topup-history": "node --experimental-strip-types scripts/test-topup-history.mjs",
     "test:password-security": "node --experimental-strip-types scripts/test-password-security.mjs",
-    "test:help-ui": "node --experimental-strip-types scripts/test-help-ui.mjs"
+    "test:help-ui": "node --experimental-strip-types scripts/test-help-ui.mjs",
+    "test:superapps-summary": "node --experimental-strip-types scripts/test-superapps-summary.mjs"
   },
   "dependencies": {
     "@genkit-ai/core": "^1.21.0",
