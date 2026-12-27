@@ -8,6 +8,8 @@ import { makeDynamicQris, parseQrisInfo } from '@/lib/qris';
 // Menampilkan QRIS dengan nominal pas (dinamis) bila toko sudah
 // menyimpan payload QRIS statisnya. Bila belum, jatuh kembali ke
 // gambar QRIS statis dan pelanggan mengetik nominal sendiri.
+// exactPayload = payload invoice MiraHub yang sudah dinamis:
+// ditampilkan apa adanya tanpa diubah/ditambah tag apa pun.
 export function QrisPaymentCode({
   qrisPayload,
   qrisImageUrl,
@@ -16,6 +18,8 @@ export function QrisPaymentCode({
   reference,
   size = 256,
   displayMerchantName,
+  exactPayload,
+  footerNote,
 }: {
   qrisPayload?: string | null;
   qrisImageUrl?: string | null;
@@ -25,11 +29,14 @@ export function QrisPaymentCode({
   size?: number;
   /** Nama tampil pengganti merchant payload (QRIS platform: nama produk). */
   displayMerchantName?: string;
+  /** Payload QR dinamis siap tampil (invoice MiraHub), apa adanya. */
+  exactPayload?: string | null;
+  footerNote?: string;
 }) {
   const roundedAmount = Math.round(amount);
   const dynamicPayload = React.useMemo(
-    () => (qrisPayload ? makeDynamicQris(qrisPayload, roundedAmount, reference) : null),
-    [qrisPayload, roundedAmount, reference],
+    () => exactPayload || (qrisPayload ? makeDynamicQris(qrisPayload, roundedAmount, reference) : null),
+    [exactPayload, qrisPayload, roundedAmount, reference],
   );
   const merchantName = React.useMemo(
     () => displayMerchantName || (qrisPayload ? parseQrisInfo(qrisPayload)?.merchantName : null),
@@ -47,6 +54,7 @@ export function QrisPaymentCode({
           <br />
           Nominal <span className="font-bold">Rp {roundedAmount.toLocaleString('id-ID')}</span> sudah
           terisi otomatis{merchantName ? <> untuk <span className="font-semibold">{merchantName}</span></> : null}.
+          {footerNote ? <><br />{footerNote}</> : null}
         </p>
       </div>
     );

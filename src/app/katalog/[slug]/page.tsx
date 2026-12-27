@@ -7,7 +7,7 @@ import type { Store, Product, ProductCategory, RedemptionOption, Customer, Order
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Image from 'next/image';
-import { ChefHat, PackageX, MessageCircle, Sparkles, Send, Loader, Gift, ShoppingCart, PlusCircle, MinusCircle, XCircle, LogIn, UserCircle, LogOut, Crown, Coins, Receipt, Percent, HandCoins, MessageSquare, QrCode as QrCodeIcon, Wallet, Search, LayoutGrid, Rows3 } from 'lucide-react';
+import { ChefHat, PackageX, MessageCircle, Sparkles, Send, Loader, Gift, ShoppingCart, PlusCircle, MinusCircle, XCircle, LogIn, UserCircle, LogOut, Crown, Coins, Receipt, Percent, HandCoins, MessageSquare, QrCode as QrCodeIcon, Wallet, Search, CheckCircle, LayoutGrid, Rows3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -32,6 +32,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { QrisPaymentCode } from '@/components/qris-payment-code';
+import { Badge } from '@/components/ui/badge';
+import { catalogQrisStatusLabel, type CatalogQrisInfo } from '@/lib/catalog-qris-core';
 
 function groupProducts(products: Product[]): Record<string, Product[]> {
     return products.reduce((acc, product) => {
@@ -217,7 +219,7 @@ function PromotionSection({ promotions }: { promotions: RedemptionOption[] }) {
     );
 }
 
-function OrderStatusCard({ order, onComplete }: { order: TableOrder, onComplete: () => void }) {
+function OrderStatusCard({ order, onComplete, onShowQris }: { order: TableOrder, onComplete: () => void, onShowQris?: () => void }) {
     return (
         <Card className="mb-8 bg-amber-500/10 border-amber-500/30">
             <CardHeader>
@@ -243,6 +245,18 @@ function OrderStatusCard({ order, onComplete }: { order: TableOrder, onComplete:
                         <span>Total</span>
                         <span>Rp {order.totalAmount.toLocaleString('id-ID')}</span>
                     </div>
+                    {order.catalogQris && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <Badge variant="outline" className={order.catalogQris.status === 'paid' ? 'border-emerald-500/40 text-emerald-700' : ''}>
+                                {catalogQrisStatusLabel(order.catalogQris)}
+                            </Badge>
+                            {order.catalogQris.status !== 'paid' && onShowQris && (
+                                <Button variant="outline" size="sm" onClick={onShowQris}>
+                                    <QrCodeIcon className="mr-1.5 h-4 w-4" /> Tampilkan QRIS
+                                </Button>
+                            )}
+                        </div>
+                    )}
                 </div>
             </CardContent>
             <CardFooter>
@@ -323,22 +337,57 @@ function ProductDetailDialog({ product, open, onOpenChange, onAddToCart }: { pro
     )
 }
 
-function QrisDialog({ open, onOpenChange, qrisPayload, qrisImageUrl, storeName, amount }: { open: boolean, onOpenChange: (open: boolean) => void, qrisPayload?: string | null, qrisImageUrl?: string | null, storeName: string, amount: number }) {
+function QrisDialog({ open, onOpenChange, qrisPayload, qrisImageUrl, storeName, amount, catalogQris }: { open: boolean, onOpenChange: (open: boolean) => void, qrisPayload?: string | null, qrisImageUrl?: string | null, storeName: string, amount: number, catalogQris?: CatalogQrisInfo | null }) {
+    const isMiraHub = catalogQris?.source === 'mirahub';
+    const isPaid = catalogQris?.status === 'paid';
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-xs">
                 <DialogHeader>
                     <DialogTitle className="text-center font-headline tracking-wider">Bayar dengan QRIS</DialogTitle>
-                    <DialogDescription className="text-center">Scan QR Code di bawah ini untuk membayar pesanan Anda di {storeName}, lalu konfirmasi pesanan ke kasir.</DialogDescription>
+                    <DialogDescription className="text-center">
+                        {isPaid
+                          ? 'Pembayaran sudah terdeteksi lunas.'
+                          : isMiraHub
+                            ? `Scan QR di bawah ini, bayar persis totalnya. Pembayaran terdeteksi otomatis.`
+                            : `Scan QR Code di bawah ini untuk membayar pesanan Anda di ${storeName}, lalu tunjukkan bukti ke kasir.`}
+                    </DialogDescription>
                 </DialogHeader>
-                <div className="flex justify-center p-4">
-                    <QrisPaymentCode
-                        qrisPayload={qrisPayload}
-                        qrisImageUrl={qrisImageUrl}
-                        amount={amount}
-                        storeName={storeName}
-                    />
+                <div className="flex flex-col items-center justify-center gap-4 p-4">
+                    {isPaid ? (
+                        <div className="flex flex-col items-center gap-2 text-center">
+                            <CheckCircle className="h-14 w-14 text-emerald-600" />
+                            <p className="font-semibold text-emerald-700">{catalogQrisStatusLabel(catalogQris)}</p>
+                            <p className="text-sm text-muted-foreground">Pesanan Anda sedang diproses dapur.</p>
+                        </div>
+                    ) : (
+                        <>
+                        <QrisPaymentCode
+                            qrisPayload={isMiraHub ? undefined : qrisPayload}
+                            qrisImageUrl={isMiraHub ? undefined : qrisImageUrl}
+                            exactPayload={isMiraHub ? catalogQris.qrisPayload : undefined}
+                            amount={isMiraHub ? catalogQris.amountPayable : amount}
+                            storeName={storeName}
+                            displayMerchantName={isMiraHub ? catalogQris.merchantName : undefined}
+                            footerNote={isMiraHub && catalogQris.uniqueCode > 0
+                              ? `Sudah termasuk kode unik ${catalogQris.uniqueCode} agar pembayaran terdeteksi otomatis.`
+                              : undefined}
+                        />
+                        <Alert>
+                            <QrCodeIcon className="h-4 w-4" />
+                            <AlertTitle>{isMiraHub ? 'Menunggu pembayaran…' : 'Penting!'}</AlertTitle>
+                            <AlertDescription>
+                                {isMiraHub
+                                  ? 'Status di halaman ini berubah otomatis menjadi lunas sesudah pembayaran terdeteksi.'
+                                  : 'QRIS manual: setelah membayar, tunjukkan bukti ke kasir agar pesanan diproses.'}
+                            </AlertDescription>
+                        </Alert>
+                        </>
+                    )}
                 </div>
+                <DialogFooter>
+                    <Button onClick={() => onOpenChange(false)} className="w-full">Tutup</Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
@@ -366,7 +415,7 @@ export default function CatalogPage() {
     const [noteProduct, setNoteProduct] = React.useState<CartItem | null>(null);
     const [isAuthDialogOpen, setIsAuthDialogOpen] = React.useState(false);
     const [loggedInCustomer, setLoggedInCustomer] = React.useState<Customer | null>(null);
-    const [activeOrder, setActiveOrder] = React.useState<TableOrder | null>(null);
+    const [activeOrder, setActiveOrder] = React.useState<(TableOrder & { tableId?: string; statusToken?: string }) | null>(null);
     const [searchQuery, setSearchQuery] = React.useState('');
     const [gridCols, setGridCols] = React.useState<'1' | '2'>('2');
     const changeGridCols = (cols: '1' | '2') => { setGridCols(cols); try { localStorage.setItem('paguyuban-katalog-grid', cols); } catch { /* abaikan */ } };
@@ -505,6 +554,42 @@ export default function CatalogPage() {
         setIsChatOpen(true);
     };
 
+    // Polling status pembayaran pembeli (token pesanan): sekaligus
+    // deteksi otomatis QRIS MiraHub di server.
+    React.useEffect(() => {
+        if (!activeOrder?.tableId || !activeOrder?.statusToken || !store?.id) return;
+        if (activeOrder.catalogQris?.status === 'paid') return;
+        let cancelled = false;
+        const fetchStatus = async () => {
+            try {
+                const response = await fetch('/api/catalog/order-status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ storeId: store.id, tableId: activeOrder.tableId, token: activeOrder.statusToken }),
+                });
+                if (!response.ok || cancelled) return;
+                const data = await response.json();
+                setActiveOrder(prev => {
+                    if (!prev || prev.tableId !== data.tableId) return prev;
+                    const next = {
+                        ...prev,
+                        totalAmount: data.totalAmount ?? prev.totalAmount,
+                        paidAt: data.paidAt ?? prev.paidAt,
+                        catalogQris: data.catalogQris ?? prev.catalogQris,
+                    };
+                    localStorage.setItem(activeOrderKey, JSON.stringify(next));
+                    return next;
+                });
+            } catch {
+                // pertahankan status terakhir
+            }
+        };
+        fetchStatus();
+        const interval = setInterval(fetchStatus, 10000);
+        return () => { cancelled = true; clearInterval(interval); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeOrder?.tableId, activeOrder?.statusToken, activeOrder?.catalogQris?.status, store?.id, activeOrderKey]);
+
     const handleCreateOrder = async () => {
         if (!loggedInCustomer || !store || cart.length === 0) return;
         setIsSubmittingOrder(true);
@@ -538,9 +623,15 @@ export default function CatalogPage() {
             const result = await response.json();
             
             if (result.success && result.table?.currentOrder) {
-                const newOrder = result.table.currentOrder as TableOrder;
+                const newOrder = {
+                    ...(result.table.currentOrder as TableOrder),
+                    tableId: result.table.id,
+                    statusToken: result.statusToken,
+                    catalogQris: result.catalogQris ?? result.table.currentOrder.catalogQris,
+                };
                 setActiveOrder(newOrder);
                 localStorage.setItem(activeOrderKey, JSON.stringify(newOrder));
+                if (paymentMethod === 'QRIS') setIsQrisDialogOpen(true);
             }
             
             toast({
@@ -656,7 +747,7 @@ export default function CatalogPage() {
             
             <main className="container mx-auto w-full min-w-0 max-w-4xl overflow-x-clip p-4 pb-28 md:p-8 md:pb-28">
                  {activeOrder ? (
-                    <OrderStatusCard order={activeOrder} onComplete={handleCompleteOrder} />
+                    <OrderStatusCard order={activeOrder} onComplete={handleCompleteOrder} onShowQris={() => setIsQrisDialogOpen(true)} />
                  ) : (
                     promotions && <PromotionSection promotions={promotions} />
                  )}
@@ -854,7 +945,7 @@ export default function CatalogPage() {
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-2">
                              <Button variant={paymentMethod === 'CASHIER' ? 'default' : 'outline'} className="w-full" onClick={() => setPaymentMethod('CASHIER')}>Bayar di Kasir</Button>
-                             <Button variant={paymentMethod === 'QRIS' ? 'default' : 'outline'} disabled={!store.qrisImageUrl && !store.qrisPayload} onClick={() => { setIsQrisDialogOpen(true); setPaymentMethod('QRIS'); }}>
+                             <Button variant={paymentMethod === 'QRIS' ? 'default' : 'outline'} disabled={!store.qrisImageUrl && !store.qrisPayload && store.qrisCatalogSource !== 'mirahub'} onClick={() => setPaymentMethod('QRIS')}>
                                 <QrCodeIcon className="mr-2 h-4 w-4"/> Bayar QRIS
                             </Button>
                         </CardContent>
@@ -922,14 +1013,15 @@ export default function CatalogPage() {
             onOpenChange={() => setSelectedProductForDetail(null)}
             onAddToCart={addToCart}
         />
-        {(store.qrisImageUrl || store.qrisPayload) && (
+        {(store.qrisImageUrl || store.qrisPayload || store.qrisCatalogSource === 'mirahub' || activeOrder?.catalogQris) && (
             <QrisDialog
                 open={isQrisDialogOpen}
                 onOpenChange={setIsQrisDialogOpen}
                 qrisPayload={store.qrisPayload}
                 qrisImageUrl={store.qrisImageUrl}
                 storeName={store.name}
-                amount={totalAmount}
+                amount={activeOrder?.totalAmount ?? totalAmount}
+                catalogQris={activeOrder?.catalogQris}
             />
         )}
         </>

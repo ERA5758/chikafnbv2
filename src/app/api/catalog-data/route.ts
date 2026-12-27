@@ -2,6 +2,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/server/firebase-admin';
+import { getHubConnection, hubCredentials } from '@/lib/server/provisioning';
+import { catalogQrisSourceFor } from '@/lib/catalog-qris-core';
 
 export async function GET(req: NextRequest) {
   const { db } = getFirebaseAdmin();
@@ -51,6 +53,15 @@ export async function GET(req: NextRequest) {
     }));
 
 
+    const hubConn = await getHubConnection(db, storeId).catch(() => null);
+    const hubCreds = hubConn ? hubCredentials(hubConn) : null;
+    const qrisSource = catalogQrisSourceFor({
+      connected: Boolean(hubConn),
+      credentialsUsable: hubConn ? Boolean(hubCreds) : null,
+      merchantState: hubConn?.catalogMerchantState || 'unknown',
+      hasManualQris: Boolean(storeData?.qrisPayload || storeData?.qrisImageUrl),
+    });
+
     const catalogData = {
       store: {
         id: storeId,
@@ -66,6 +77,9 @@ export async function GET(req: NextRequest) {
         // dipakai katalog untuk membuat QR dinamis nominal pas.
         qrisPayload: storeData?.qrisPayload,
         qrisMerchantName: storeData?.qrisMerchantName,
+        qrisCatalogSource: qrisSource.source,
+        qrisCatalogSourceLabel: qrisSource.label,
+        qrisMerchantState: hubConn?.catalogMerchantState || 'unknown',
       },
       products,
       promotions,

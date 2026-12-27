@@ -140,11 +140,10 @@ export const HELP_CONTENT = {
   qrisToko: {
     title: 'QRIS Toko',
     points: [
-      'Unggah gambar QRIS Anda untuk ditampilkan sebagai opsi pembayaran di katalog digital.',
-      'QRIS dinamis: dengan payload QRIS statis toko, kasir dan katalog menampilkan QR dengan nominal transaksi yang sudah terisi.',
-      'Pelanggan tinggal scan dan bayar persis nominalnya, tanpa mengetik nominal.',
-      'Unggah gambar QRIS untuk membacanya otomatis, atau tempel payload teksnya.',
-      'Pembayaran QRIS pelanggan masuk ke merchant QRIS toko Anda.',
+      'Toko terhubung MiraHub dan merchant QRIS-nya siap: QRIS katalog otomatis dari MiraHub merchant QRIS toko Anda, pembayaran terdeteksi otomatis (webhook + cek status), staf juga bisa menekan tombol Cek pembayaran di Manajemen Meja.',
+      'Pembayaran QRIS katalog selalu masuk ke merchant toko Anda sendiri, bukan merchant pusat.',
+      'Minta pelanggan membayar persis nominal yang tampil, termasuk kode unik 1-999 yang ditanggung pembeli.',
+      'Gambar/payload QRIS di kartu ini hanya cadangan manual bila MiraHub belum terhubung atau merchant belum diatur; pembayaran manual dikonfirmasi kasir.',
     ],
   },
   paket: {

@@ -156,6 +156,12 @@ export interface HubConnection extends ProvisioningConnectionLike {
   connectedAtMs: number;
   updatedAtMs: number;
   lastWebhookAtMs: number;
+  /** Keadaan merchant QRIS MiraHub terakhir diketahui dari pembuatan
+   * invoice katalog: 'ready' | 'not_configured' | kosong=belum
+   * terkonfirmasi. Untuk status jujur QRIS Katalog. */
+  catalogMerchantState?: string;
+  catalogMerchantName?: string;
+  catalogMerchantCheckedAtMs?: number;
 }
 
 export async function getHubConnection(
@@ -197,6 +203,9 @@ export async function saveManualHubConnection(
     connectedAtMs: existing?.connectedAtMs || now,
     updatedAtMs: now,
     lastWebhookAtMs: existing?.lastWebhookAtMs || 0,
+    catalogMerchantState: '',
+    catalogMerchantName: '',
+    catalogMerchantCheckedAtMs: 0,
   };
   await db.collection(HUB_CONNECTIONS_COLLECTION).doc(storeId).set(doc);
   return doc;
@@ -250,6 +259,9 @@ export async function saveProvisionedHubConnection(
       connectedAtMs: existing?.connectedAtMs || now,
       updatedAtMs: now,
       lastWebhookAtMs: existing?.lastWebhookAtMs || 0,
+      catalogMerchantState: existing?.catalogMerchantState || '',
+      catalogMerchantName: existing?.catalogMerchantName || '',
+      catalogMerchantCheckedAtMs: existing?.catalogMerchantCheckedAtMs || 0,
     };
     tx.set(ref, next);
     return next;
@@ -312,6 +324,9 @@ export function publicProvisioningConnection(
       provisionedQuotaWhatsapp: 0, provisionedQuotaAi: 0,
       provisioningSyncPending: false, provisioningSyncError: '',
       lastProvisionedAtMs: 0,
+      catalogMerchantState: 'unknown', catalogMerchantName: '',
+      catalogMerchantCheckedAtMs: 0,
+      credentialsUsable: null as boolean | null,
     };
   }
   return {
@@ -327,6 +342,20 @@ export function publicProvisioningConnection(
     provisioningSyncPending: Boolean(conn.provisioningSyncPending),
     provisioningSyncError: conn.provisioningSyncError || '',
     lastProvisionedAtMs: conn.lastProvisionedAtMs || 0,
+    catalogMerchantState:
+      conn.catalogMerchantState === 'ready' || conn.catalogMerchantState === 'not_configured'
+        ? conn.catalogMerchantState
+        : 'unknown',
+    catalogMerchantName: conn.catalogMerchantName || '',
+    catalogMerchantCheckedAtMs: conn.catalogMerchantCheckedAtMs || 0,
+    credentialsUsable: (() => {
+      const material = process.env.FIREBASE_PRIVATE_KEY || '';
+      if (!material || !conn.apiKeyEnc || !conn.webhookSecretEnc) return null;
+      return Boolean(
+        decryptSecret(conn.apiKeyEnc, material)
+        && decryptSecret(conn.webhookSecretEnc, material),
+      );
+    })() as boolean | null,
   };
 }
 

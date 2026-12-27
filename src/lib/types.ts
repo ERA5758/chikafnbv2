@@ -2,6 +2,9 @@
 
 'use client';
 
+import type { CatalogQrisInfo } from './catalog-qris-core';
+export type { CatalogQrisInfo };
+
 // Untuk menambah kategori produk baru, tambahkan nama kategori di dalam daftar di bawah ini.
 // Pastikan untuk mengapitnya dengan tanda kutip tunggal (') dan menambahkan koma di akhir.
 export const productCategories = [
@@ -79,6 +82,9 @@ export type Store = {
   qrisImageUrl?: string;
   qrisPayload?: string; // payload QRIS statis untuk membuat QR dinamis nominal pas
   qrisMerchantName?: string;
+  qrisCatalogSource?: 'mirahub' | 'manual' | 'none';
+  qrisCatalogSourceLabel?: string;
+  qrisMerchantState?: string;
 };
 
 export type UserRole = 'admin' | 'cashier' | 'superadmin' | 'kitchen';
@@ -217,6 +223,10 @@ export type TableOrder = {
   orderTime: string; // ISO 8601
   customer?: TableOrderCustomer;
   paymentMethod?: 'CASHIER' | 'QRIS';
+  // QRIS katalog MiraHub/manual + tanda lunas terdeteksi.
+  catalogQris?: CatalogQrisInfo;
+  paidAt?: string;
+  statusTokenHash?: string;
 };
 
 export type Table = {

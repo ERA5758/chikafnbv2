@@ -187,9 +187,15 @@ export default function POS({ onPrintRequest }: POSProps) {
                     setSelectedCustomer(customerFromOrder);
                 }
             }
+            const catalogPaid = table.currentOrder.catalogQris?.status === 'paid';
+            if (table.currentOrder.paymentMethod === 'QRIS') {
+                setPaymentMethod('QRIS');
+            }
             toast({
-                title: 'Pesanan Dimuat',
-                description: `Pesanan dari meja ${table.name} telah dimuat ke keranjang.`
+                title: catalogPaid ? 'Pesanan Sudah Lunas QRIS' : 'Pesanan Dimuat',
+                description: catalogPaid
+                    ? `Pesanan dari meja ${table.name} sudah lunas terdeteksi otomatis/manual. Selesaikan transaksi tanpa menagih lagi.`
+                    : `Pesanan dari meja ${table.name} telah dimuat ke keranjang.`
             });
         }
     } else if (!tableId) { 

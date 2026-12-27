@@ -53,6 +53,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { auth } from '@/lib/firebase';
+import { catalogQrisStatusLabel } from '@/lib/catalog-qris-core';
+import { RefreshCw } from 'lucide-react';
 
 export default function Tables() {
   const { currentUser, activeStore } = useAuth();
@@ -75,6 +78,7 @@ export default function Tables() {
   const [tableName, setTableName] = React.useState('');
   const [tableCapacity, setTableCapacity] = React.useState(2);
 
+  const [checkingTableId, setCheckingTableId] = React.useState<string | null>(null);
   const [tablePrefix, setTablePrefix] = React.useState('Meja');
   const [tableCount, setTableCount] = React.useState(10);
   const [bulkCapacity, setBulkCapacity] = React.useState(2);
@@ -315,6 +319,51 @@ export default function Tables() {
       return null;
   };
 
+  const checkPayment = React.useCallback(async (table: Table, mode: 'manual' | 'auto') => {
+    if (!activeStore) return;
+    if (mode === 'manual') setCheckingTableId(table.id);
+    try {
+      const idToken = await auth.currentUser?.getIdToken(true);
+      if (!idToken) throw new Error('Sesi tidak valid, silakan login lagi.');
+      const res = await fetch('/api/catalog/payment-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ storeId: activeStore.id, tableId: table.id, mode }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Cek pembayaran gagal.');
+      if (mode === 'manual' || data.applied) {
+        toast({
+          title: data.status === 'paid' ? 'Pembayaran lunas' : 'Cek pembayaran',
+          description: data.applied && mode === 'auto'
+            ? `${table.name} terdeteksi otomatis.`
+            : data.message,
+        });
+      }
+      if (data.applied) refreshData();
+    } catch (error) {
+      if (mode === 'manual') {
+        toast({ variant: 'destructive', title: 'Cek pembayaran gagal', description: (error as Error).message });
+      }
+    } finally {
+      if (mode === 'manual') setCheckingTableId(null);
+    }
+  }, [activeStore, refreshData, toast]);
+
+  // Deteksi otomatis saat daftar meja dibuka (throttle server).
+  const autoCheckedRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    const pending = (tables || [])
+      .filter((t) => t.isVirtual && t.currentOrder?.catalogQris?.source === 'mirahub'
+        && t.currentOrder.catalogQris.status === 'pending'
+        && !autoCheckedRef.current.has(t.id))
+      .slice(0, 10);
+    for (const table of pending) {
+      autoCheckedRef.current.add(table.id);
+      void checkPayment(table, 'auto');
+    }
+  }, [tables, checkPayment]);
+
   return (
     <>
       <Card>
@@ -462,11 +511,36 @@ export default function Tables() {
                 <CardContent className="p-0 mt-2">
                     <Badge variant={'secondary'} className={cn('font-semibold', getBadgeStyle(table.status))}>{table.status}</Badge>
                 </CardContent>
-                <CardFooter className="p-0 mt-2 text-xs text-muted-foreground">
+                <CardFooter className="p-0 mt-2 flex-col items-start gap-1.5 text-xs text-muted-foreground">
                     {table.status === 'Terisi' && table.currentOrder ? (
                          <span>Rp {table.currentOrder.totalAmount.toLocaleString('id-ID')}</span>
                     ) : (
                          <span>Kapasitas: {table.capacity} orang</span>
+                    )}
+                    {table.currentOrder?.catalogQris && (
+                      <Badge
+                        variant="outline"
+                        className={table.currentOrder.catalogQris.status === 'paid'
+                          ? 'border-emerald-500/40 text-emerald-700'
+                          : ''}
+                      >
+                        {catalogQrisStatusLabel(table.currentOrder.catalogQris)}
+                      </Badge>
+                    )}
+                    {table.currentOrder?.catalogQris?.source === 'mirahub'
+                      && table.currentOrder.catalogQris.status !== 'paid' && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-7 px-2 text-xs"
+                        disabled={checkingTableId === table.id}
+                        onClick={(e) => { e.stopPropagation(); void checkPayment(table, 'manual'); }}
+                      >
+                        {checkingTableId === table.id
+                          ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                          : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+                        Cek pembayaran
+                      </Button>
                     )}
                 </CardFooter>
               </Card>

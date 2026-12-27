@@ -28,6 +28,11 @@ import { Label } from '@/components/ui/label';
 import { isValidQrisPayload, parseQrisInfo } from '@/lib/qris';
 import { siteUrl } from '@/lib/site-url';
 import { HelpTip } from '@/components/help/help-tip';
+import { Badge } from '@/components/ui/badge';
+import {
+  catalogMerchantStateLabel,
+  catalogQrisSourceFor,
+} from '@/lib/catalog-qris-core';
 
 export default function CatalogSettings() {
   const { activeStore, refreshActiveStore, updateActiveStore } = useAuth();
@@ -42,6 +47,44 @@ export default function CatalogSettings() {
   const [isSavingPayload, setIsSavingPayload] = React.useState(false);
   const payloadInfo = qrisPayloadInput.trim() ? parseQrisInfo(qrisPayloadInput.trim()) : null;
   const qrisFileInputRef = React.useRef<HTMLInputElement>(null);
+  const [hubStatus, setHubStatus] = React.useState<{
+    connected: boolean;
+    credentialsUsable: boolean | null;
+    catalogMerchantState: string;
+    catalogMerchantName: string;
+    hubDashboardUrl: string;
+  } | null>(null);
+  const [hubStatusLoading, setHubStatusLoading] = React.useState(true);
+  const [hubStatusError, setHubStatusError] = React.useState('');
+
+  React.useEffect(() => {
+    const storeId = activeStore?.id;
+    if (!storeId) return;
+    let cancelled = false;
+    setHubStatusLoading(true);
+    (async () => {
+      try {
+        const idToken = await auth.currentUser?.getIdToken(true);
+        if (!idToken) throw new Error('Sesi tidak valid, silakan login lagi.');
+        const res = await fetch(`/api/store/mirahub-connection?storeId=${encodeURIComponent(storeId)}`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Status MiraHub gagal dimuat.');
+        if (!cancelled) {
+          setHubStatus(data.connection);
+          setHubStatusError('');
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setHubStatusError(e instanceof Error ? e.message : 'Status MiraHub gagal dimuat.');
+        }
+      } finally {
+        if (!cancelled) setHubStatusLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [activeStore?.id]);
 
   React.useEffect(() => {
     if (activeStore && !activeStore.catalogSlug) {
@@ -295,7 +338,7 @@ export default function CatalogSettings() {
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-1 font-headline tracking-wider">
-                    Gambar QRIS <HelpTip topic="qrisToko" />
+                    QRIS Katalog <HelpTip topic="qrisToko" />
                 </CardTitle>
                 <CardDescription>QRIS toko untuk katalog &amp; kasir.</CardDescription>
                 <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
@@ -303,6 +346,55 @@ export default function CatalogSettings() {
                 </p>
             </CardHeader>
             <CardContent className="space-y-4">
+                {hubStatusLoading ? (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader className="h-4 w-4 animate-spin" /> Memeriksa koneksi MiraHub…
+                  </p>
+                ) : hubStatusError ? (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Status MiraHub tidak diketahui</AlertTitle>
+                    <AlertDescription>{hubStatusError} Muat ulang halaman untuk mencoba lagi.</AlertDescription>
+                  </Alert>
+                ) : hubStatus ? (() => {
+                  const source = catalogQrisSourceFor({
+                    connected: hubStatus.connected,
+                    credentialsUsable: hubStatus.credentialsUsable,
+                    merchantState: hubStatus.catalogMerchantState,
+                    hasManualQris: Boolean(activeStore.qrisPayload || activeStore.qrisImageUrl),
+                  });
+                  const connected = hubStatus.connected && hubStatus.credentialsUsable !== false;
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="outline" className={connected ? 'border-emerald-500/40 text-emerald-700' : ''}>
+                          {connected ? 'MiraHub terhubung' : 'MiraHub belum terhubung'}
+                        </Badge>
+                        {connected && (
+                          <Badge variant="outline" className={hubStatus.catalogMerchantState === 'ready' ? 'border-emerald-500/40 text-emerald-700' : ''}>
+                            {catalogMerchantStateLabel(hubStatus.catalogMerchantState)}
+                            {hubStatus.catalogMerchantName ? `: ${hubStatus.catalogMerchantName}` : ''}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary">Sumber QRIS katalog: {source.label}</Badge>
+                      </div>
+                      {connected && hubStatus.catalogMerchantState !== 'ready' && (
+                        <p className="text-sm text-muted-foreground">
+                          Atur merchant QRIS toko di dashboard MiraHub agar pembayaran katalog terdeteksi otomatis.
+                          {hubStatus.hubDashboardUrl && (
+                            <> <a className="font-medium text-primary underline" href={hubStatus.hubDashboardUrl} target="_blank" rel="noreferrer">Buka dashboard MiraHub</a></>
+                          )}
+                        </p>
+                      )}
+                      {!connected && (
+                        <p className="text-sm text-muted-foreground">
+                          Hubungkan MiraHub di Pengaturan agar QRIS katalog otomatis dari merchant toko Anda.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })() : null}
+                <p className="text-sm font-medium">Cadangan manual — hanya dipakai bila MiraHub belum terhubung / merchant belum diatur.</p>
                     <div 
                     className="flex justify-center items-center w-full h-48 rounded-md border-2 border-dashed border-input cursor-pointer bg-secondary/50 hover:bg-secondary/70"
                     onClick={() => qrisFileInputRef.current?.click()}
@@ -325,7 +417,7 @@ export default function CatalogSettings() {
                 />
                     <Button onClick={handleSaveQris} disabled={isSavingQris || !qrisImageFile} className="w-full">
                     {isSavingQris ? <Loader className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
-                    Simpan Gambar QRIS
+                    Simpan Gambar QRIS (Cadangan Manual)
                 </Button>
 
                 <div className="space-y-3 border-t pt-4">
@@ -364,7 +456,7 @@ export default function CatalogSettings() {
                     <div className="flex gap-2">
                         <Button onClick={handleSaveQrisPayload} disabled={isSavingPayload} className="flex-1">
                             {isSavingPayload ? <Loader className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
-                            Simpan QRIS Dinamis
+                            Simpan QRIS Dinamis (Cadangan Manual)
                         </Button>
                         {activeStore?.qrisImageUrl && !qrisPayloadInput.trim() && (
                             <Button variant="outline" onClick={handleDecodeExistingQris}>
